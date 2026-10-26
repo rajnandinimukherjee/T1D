@@ -156,6 +156,14 @@ gains it actually uses rather than parse prose. `fit_status` becomes
   there really was no food, and an unlogged meal is indistinguishable from
   a correction.
 
+  Subject 23 is the easy case, because the assumption fails completely and
+  the sign reversal makes it visible. The harder case has no diagnostic at
+  all: a subject who logs most meals but skips the occasional snack fails
+  the same way by a smaller amount, biasing insulin_sensitivity downward
+  without ever producing a sign reversal or hitting a bound. Nothing in
+  these records detects that, so read the cohort-level insulin
+  sensitivities as a lower bound rather than a point estimate.
+
 Code that re-solves gains or rebuilds a design matrix should load a fit with
 `cbg_parameter_fitting.load_fit_record()`, not `load_optimized_parameters()`.
 The latter returns the parameters alone, and the parameters alone are not
