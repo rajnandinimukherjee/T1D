@@ -29,10 +29,10 @@ try:  # Support both ``python AZTID/...`` and module use.
     from .cbg_parameter_fitting import (
         InsufficientMealDataError,
         PARAMETER_STORE_NAME,
+        load_fit_record,
         optimized_parameters_path,
         prepare_fit_data,
     )
-    from .cbg_model_analysis import GlucoseResponseParameters, WindowSelection
     from .cbg_pump_settings import (
         CircadianBasis,
         DEFAULT_FASTING_LOOKBACK_MINUTES,
@@ -49,10 +49,10 @@ except ImportError:  # pragma: no cover - exercised when run as a file.
     from cbg_parameter_fitting import (
         InsufficientMealDataError,
         PARAMETER_STORE_NAME,
+        load_fit_record,
         optimized_parameters_path,
         prepare_fit_data,
     )
-    from cbg_model_analysis import GlucoseResponseParameters, WindowSelection
     from cbg_pump_settings import (
         CircadianBasis,
         DEFAULT_FASTING_LOOKBACK_MINUTES,
@@ -163,12 +163,15 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def load_fit_record(parameters_dir: Path, patient: int) -> dict[str, Any]:
-    """Read a subject's whole fitting record, not just its parameters.
+def read_fit_json(parameters_dir: Path, patient: int) -> dict[str, Any]:
+    """Read a subject's raw fitting record as JSON.
 
-    The gating decisions need ``fit_status``, ``unidentified_parameters`` and
-    the held-out metrics, none of which survive
-    ``load_optimized_parameters``'s narrowing to the parameter set.
+    ``cbg_parameter_fitting.load_fit_record`` supplies everything needed to
+    re-solve a fit -- parameters, window selection, reversion flag, prior
+    strength and usability -- and is what the derivation builds on.  The raw
+    record is still read alongside it for the two things ``FittedModel`` does
+    not carry: the held-out metrics that gate generalisation, and the
+    identifiability diagnostics that are propagated into the output.
     """
     path = optimized_parameters_path(parameters_dir, patient)
     if not path.is_file():
@@ -178,33 +181,6 @@ def load_fit_record(parameters_dir: Path, patient: int) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def parameters_from_record(record: dict[str, Any]) -> GlucoseResponseParameters:
-    """Build the parameter object from a fitting record's ``parameters`` block."""
-    raw = record.get("parameters")
-    if not isinstance(raw, dict):
-        raise ValueError("fitting record has no 'parameters' block")
-    return GlucoseResponseParameters(
-        **{name: float(value) for name, value in raw.items()}
-    )
-
-
-def window_selection_from_record(record: dict[str, Any]) -> WindowSelection:
-    """Rebuild the exact window selection the subject-level fit used.
-
-    The hourly stage re-derives the same windows and then re-solves the gains
-    on them, so it has to select windows identically.  Falling back to the
-    dataclass defaults would quietly change which meals are in evidence and
-    make the hourly gains incomparable with the subject-level ones they are
-    supposed to refine.  Unknown keys are dropped rather than raising, so a
-    record written by a newer fitter still loads.
-    """
-    raw = record.get("window_selection")
-    if not isinstance(raw, dict):
-        return WindowSelection()
-    allowed = set(WindowSelection.__dataclass_fields__)
-    return WindowSelection(**{k: v for k, v in raw.items() if k in allowed})
-
-
 def derive_for_patient(patient: int, args: argparse.Namespace) -> dict[str, Any]:
     """Derive one subject's settings, returning a refusal record on failure.
 
@@ -212,21 +188,29 @@ def derive_for_patient(patient: int, args: argparse.Namespace) -> dict[str, Any]
     cohort run should not stop at the first subject whose fit was unusable --
     and because which subjects were refused, and why, is itself a result.
 
-    The fitting record, not this script's defaults, decides how the model was
+    The stored fit, not this script's defaults, decides how the model was
     configured: whether the reversion term was active, and which windows were
-    selected.  Getting that wrong is not a small inaccuracy.  Every fit in
-    this cohort ran with ``use_reversion=False``; adding the reversion column
-    back for the hourly solve hands it a term that can absorb the whole
-    post-meal excursion, which drove the carbohydrate and insulin gains to
-    zero for subjects 15 and 20 and made them look unidentifiable when their
-    pooled fits were perfectly sound.
+    selected.  ``load_fit_record`` exists to carry exactly that, and getting
+    it wrong is not a small inaccuracy -- every fit in this cohort ran with
+    ``use_reversion=False``, and re-solving with the reversion column on
+    hands the solve a term that can absorb the whole post-meal excursion,
+    driving the carbohydrate and insulin gains to zero and making a sound
+    subject look unidentifiable.
     """
     parameters_dir = Path(args.parameters_dir or PARAMETER_STORE_NAME)
     try:
-        record = load_fit_record(parameters_dir, patient)
-        parameters = parameters_from_record(record)
+        fit = load_fit_record(parameters_dir, patient)
+        record = read_fit_json(parameters_dir, patient)
     except (FileNotFoundError, ValueError, json.JSONDecodeError) as error:
         return refusal_record(patient, f"could not read fitted parameters: {error}")
+
+    if not fit.is_usable:
+        unidentified = ", ".join(fit.unidentified_parameters) or "none"
+        return refusal_record(
+            patient,
+            f"the subject-level fit is not usable: status {fit.fit_status!r}, "
+            f"unidentified parameters: {unidentified}",
+        )
 
     try:
         data = load_patient_data(args.data_dir, patient)
@@ -234,26 +218,26 @@ def derive_for_patient(patient: int, args: argparse.Namespace) -> dict[str, Any]
         return refusal_record(patient, f"could not load subject record: {error}")
 
     try:
-        prepared = prepare_fit_data(data, window_selection_from_record(record))
+        prepared = prepare_fit_data(data, fit.selection)
     except (InsufficientMealDataError, ValueError) as error:
         return refusal_record(patient, f"could not rebuild response windows: {error}")
 
     icr_prior_strength = (
         args.icr_prior_strength
         if args.icr_prior_strength is not None
-        else float(record.get("icr_prior_strength", 8.0))
+        else fit.icr_prior_strength
     )
 
     try:
         return derive_pump_settings(
             data,
             prepared,
-            parameters,
+            fit.parameters,
             patient,
             fit_record=record,
             basis=CircadianBasis(harmonics=args.harmonics),
             icr_prior_strength=icr_prior_strength,
-            use_reversion=bool(record.get("use_reversion", False)),
+            use_reversion=fit.use_reversion,
             target_glucose_mg_dl=args.target_glucose,
             fasting_lookback_minutes=args.fasting_lookback_minutes,
             min_fasting_samples=args.min_fasting_samples,

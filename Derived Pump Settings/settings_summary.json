@@ -58,7 +58,7 @@
     },
     {
       "patient": 23,
-      "reason": "subject-level fit status is 'partially_identified', not 'success'; the subject-level fit reports these parameters as unidentified: carb_sensitivity"
+      "reason": "the subject-level fit is not usable: status 'partially_identified', unidentified parameters: carb_sensitivity"
     }
   ]
 }

@@ -166,25 +166,35 @@ LAMBDA_LADDER = (0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0, 256.0, np.inf)
 # clinical opinion about any individual.
 #
 # The ISF window is calibrated on OPEN-LOOP expectations, and that is
-# deliberate even though the gains fitted here are closed-loop attenuated.
-# Across this cohort the fitted ISF runs 1.70 to 37.66 mg/dL/U with a median
-# of 14.68, so a floor of 10 rejects a substantial fraction of subjects --
-# which is the intended behaviour, not an accident of calibration.
+# deliberate.  Across this cohort the fitted ISF runs 1.70 to 37.66 mg/dL/U
+# with a median of 14.68, against the 2-3x larger values the rules of 500 and
+# 1800 would imply, so a floor of 10 rejects a substantial fraction of
+# subjects -- which is the intended behaviour, not an accident of
+# calibration.
 #
-# The reason is what the number is consumed as.  A correction factor entered
-# into a pump is inverted and multiplied by a glucose excursion, so it has to
-# be an open-loop sensitivity: how far one unit moves glucose with nothing
-# else intervening.  The gain this model fits is smaller than that, because
-# the controller is damping the same excursion throughout the window and some
-# of the recovery is credited to the loop rather than to the user's bolus.
-# Inverting an attenuated ISF therefore overstates the dose required, which
-# is the dangerous direction -- an ISF of 1.7 implies 53 units to correct a
-# glucose of 200.
+# Why the fitted gains sit low is NOT established by this analysis, and two
+# explanations are at least equally plausible:
 #
-# So a low fitted ISF is not necessarily a bad *estimate*; it may be an
-# accurate measurement of an attenuated quantity.  It is still the wrong
-# quantity to invert, and the guard exists to stop that inversion rather than
-# to pass judgement on the fit.
+#   * Closed-loop attenuation.  The controller damps the same excursion the
+#     user's bolus is being credited for, so part of the recovery is
+#     attributed to the loop rather than to the bolus.
+#   * Regression dilution.  Self-reported carbohydrate counts carry large
+#     error, and classical errors-in-variables attenuates the coefficient on
+#     a noisy regressor; the ICR prior then drags insulin_sensitivity down
+#     together with carb_sensitivity.
+#
+# Nothing here distinguishes them, and neither should be repeated as settled.
+#
+# The guard does not depend on which is right, which is what makes it safe to
+# apply without resolving the question.  Under either explanation the fitted
+# gain is biased LOW relative to the open-loop sensitivity a pump inverts --
+# how far one unit moves glucose with nothing else intervening.  Inverting a
+# downward-biased ISF overstates the dose required, which is the dangerous
+# direction: an ISF of 1.7 implies 53 units to correct a glucose of 200.
+#
+# So a low fitted ISF is not necessarily a bad *estimate* of what it
+# measures.  It is still the wrong quantity to invert, and this guard exists
+# to stop that inversion rather than to pass judgement on the fit.
 ISF_BOUNDS_MG_DL_PER_UNIT = (10.0, 150.0)
 CARB_RATIO_BOUNDS_G_PER_UNIT = (1.0, 40.0)
 CARB_SENSITIVITY_FLOOR_MG_DL_PER_G = 0.2
@@ -246,6 +256,13 @@ DEFAULT_MAX_DRIFT_ADJUSTMENT_UNITS_PER_HOUR = 0.3
 # Only used to document the dosing formula and to drive :func:`insulin_dose`.
 # It is not a tuned parameter and nothing in the fit depends on it.
 DEFAULT_TARGET_GLUCOSE_MG_DL = 110.0
+
+# Held-out skill below which a subject-level fit counts as only marginally
+# generalising.  Such a fit is not refused -- it does beat a flat line -- but
+# an hour-of-day decomposition of a model that barely generalises rests on
+# thinner evidence than its own numbers suggest, so it is flagged.  Subjects
+# 12 (+0.008) and 22 (+0.014) sit here.
+MARGINAL_HOLDOUT_SKILL = 0.05
 
 DISCLAIMER = (
     "Retrospective description of recorded data. Not validated against any "
@@ -761,9 +778,11 @@ def isf_level_credible(gains: HourlyGains) -> str | None:
     determined than either gain alone.
 
     A withheld correction factor is not necessarily a verdict that the fit
-    was poor.  Closed-loop attenuation makes a low ISF a plausible
-    *measurement* here; it is simply not the open-loop quantity a pump
-    inverts.  See the note on :data:`ISF_BOUNDS_MG_DL_PER_UNIT`.
+    was poor.  A low ISF may be an accurate measurement of a downward-biased
+    quantity -- whether from closed-loop attenuation or from regression
+    dilution by carbohydrate-count error, which this analysis does not
+    distinguish -- and simply not the open-loop quantity a pump inverts.  See
+    the note on :data:`ISF_BOUNDS_MG_DL_PER_UNIT`.
     """
     low, high = ISF_BOUNDS_MG_DL_PER_UNIT
     grid = _admissibility_grid()
@@ -1542,6 +1561,38 @@ def derive_pump_settings(
             (fit_record or {}).get("identifiability") or None
         ),
         "subject_level_holdout": ((fit_record or {}).get("holdout") or {}).get("test"),
+        "subject_level_generalisation": _generalisation_note(fit_record),
+    }
+
+
+def _generalisation_note(fit_record: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Flag a subject-level fit that generalises only marginally.
+
+    Such a subject is not refused -- its fit does beat a flat line on held-out
+    days, which is the bar :func:`fit_record_gate` enforces.  But an
+    hour-of-day refinement inherits whatever evidence the pooled fit had, so a
+    fit that clears the bar by a fraction of a percent supports a good deal
+    less than one that clears it comfortably, and nothing in the hourly
+    numbers themselves shows that.
+    """
+    if fit_record is None:
+        return None
+    skill = ((fit_record.get("holdout") or {}).get("test") or {}).get("skill_vs_flat")
+    if skill is None:
+        return None
+    marginal = skill < MARGINAL_HOLDOUT_SKILL
+    return {
+        "holdout_skill_vs_flat": round(float(skill), 5),
+        "marginal": marginal,
+        "threshold": MARGINAL_HOLDOUT_SKILL,
+        "note": (
+            "The subject-level fit beats a flat line on held-out days only "
+            "marginally, so the hourly profiles derived from it rest on "
+            "thinner evidence than their own spread suggests. Treat the shape "
+            "as provisional."
+            if marginal
+            else "The subject-level fit generalises comfortably to held-out days."
+        ),
     }
 
 

@@ -2,7 +2,7 @@
   "disclaimer": "Retrospective description of recorded data. Not validated against any clinical outcome, not compared against a reference basal test, and derived from a model whose carbohydrate and insulin gains are weakly identified and partly set by a prior. Must not be entered into an insulin pump and must not be used to calculate an insulin dose.",
   "hourly": null,
   "patient": 23,
-  "reason": "subject-level fit status is 'partially_identified', not 'success'; the subject-level fit reports these parameters as unidentified: carb_sensitivity",
+  "reason": "the subject-level fit is not usable: status 'partially_identified', unidentified parameters: carb_sensitivity",
   "schema_version": 1,
   "status": "refused"
 }

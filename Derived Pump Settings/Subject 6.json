@@ -737,6 +737,12 @@
     "icr": true
   },
   "status": "derived",
+  "subject_level_generalisation": {
+    "holdout_skill_vs_flat": 0.1186,
+    "marginal": false,
+    "note": "The subject-level fit generalises comfortably to held-out days.",
+    "threshold": 0.05
+  },
   "subject_level_holdout": {
     "mae": 27.52329810175323,
     "n": 2047,
