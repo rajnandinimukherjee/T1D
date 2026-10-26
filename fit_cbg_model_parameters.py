@@ -191,25 +191,40 @@ def main() -> None:
             "identifiability": record.get("identifiability"),
         })
 
+    # The summary describes the cohort under ONE set of settings.  Rewriting
+    # it from a subset would either drop the subjects that were not refitted
+    # or mix results from different settings under one "settings" block, and
+    # both are worse than leaving the previous summary alone -- so a partial
+    # run refreshes the per-subject files it was asked for and says plainly
+    # that the cohort summary is now behind.
     summary_path = parameters_dir / "fit_summary.json"
-    summary_path.write_text(
-        json.dumps(
-            _json_safe({
-                "schema_version": FIT_SCHEMA_VERSION,
-                "settings": {
-                    "window_selection": asdict(selection),
-                    "icr_prior_strength": args.icr_prior_strength,
-                    "use_reversion": args.use_reversion,
-                    "holdout_every": args.holdout_every,
-                },
-                "subjects": records,
-            }),
-            indent=2,
-            allow_nan=False,
+    fitted = {int(entry["patient"]) for entry in records}
+    all_patients = set(range(1, 26))
+    if fitted >= all_patients:
+        summary_path.write_text(
+            json.dumps(
+                _json_safe({
+                    "schema_version": FIT_SCHEMA_VERSION,
+                    "settings": {
+                        "window_selection": asdict(selection),
+                        "icr_prior_strength": args.icr_prior_strength,
+                        "use_reversion": args.use_reversion,
+                        "holdout_every": args.holdout_every,
+                    },
+                    "subjects": records,
+                }),
+                indent=2,
+                allow_nan=False,
+            )
+            + "\n",
+            encoding="utf-8",
         )
-        + "\n",
-        encoding="utf-8",
-    )
+    elif summary_path.exists():
+        print(
+            f"Left {summary_path.name} unchanged: it describes all 25 subjects "
+            "under one set of settings, and this run covered "
+            f"{len(fitted)}. Re-run without --patient to refresh it."
+        )
     print(f"Saved fitted response parameters to: {parameters_dir}")
 
 
