@@ -80,6 +80,74 @@ hour-of-day pump settings of Section~\ref{sec:pump} in particular must not be
 used to calculate an insulin dose.
 \end{abstract}
 
+\clearpage
+\section*{Executive summary}
+\phantomsection\addcontentsline{toc}{section}{Executive summary}
+
+\paragraph{Goal.} For each of the 25 AZT1D subjects, separate the part of a
+post-meal glucose excursion driven upward by carbohydrate from the part driven
+downward by user-initiated insulin. The difficulty is \emph{identifiability}:
+meal size and bolus size are nearly collinear, and the closed-loop controller
+also delivers insulin \emph{because} glucose is high.
+
+\paragraph{Approach.} The loader cleans the CGM and pump records, and the
+model fits meal, correction, and quiet windows jointly for each subject.
+Cumulative response fractions describe carbohydrate ($n=2$) and insulin
+($n=3$) action; closed-loop insulin has its own gain. Variable projection
+solves the gains by bounded linear least squares inside a search over the two
+response peak times. A prior based on the subject's own carbohydrate ratio,
+read off their meal boluses, constrains the weakly identified gain ratio.
+Every fourth day is held out, and skill is measured against the flat-line
+baseline at the window's anchor glucose.
+
+\paragraph{Key equations.} The cumulative kernel $A_n$ is the fraction of a
+dose that has already acted. The anchored trajectory adds carbohydrate action
+and subtracts user-initiated and closed-loop insulin action:
+\begin{align*}
+  A_n(\tau;p) &= 1-e^{-x}\sum_{m=0}^{n-1}\frac{x^m}{m!},
+    \qquad x=\frac{(n-1)\tau}{p}, \\
+  \widehat G(t)-G_0
+    &= \kappa\sum_j c_j\Delta A_{2,j}(t)
+     - \sigma\sum_k u_k\Delta A_{3,k}(t) \\
+    &\quad - \sigma_{\mathrm{auto}}\sum_l v_l\Delta A_{3,l}(t), \\
+  \frac{\kappa}{\sigma} &\approx \frac{1}{\mathrm{ICR}},
+    \qquad \mathrm{skill}=1-\frac{\mathrm{RMSE}_{\mathrm{model}}}
+                                  {\mathrm{RMSE}_{\mathrm{flat}}}.
+\end{align*}
+Here $t$ is minutes from the anchor, $\widehat G(t)$ is predicted glucose in
+mg/dL, and
+$G_0$ is the median of three CGM readings at the anchor. In $A_n$, $\tau$ is
+minutes since a dose, $p$ its peak time, $n=2$ for carbohydrate or $n=3$ for
+insulin, $x$ the scaled time shown above, and $m$ the sum index. The indices
+$j$, $k$, and $l$ enumerate carbohydrate entries $c_j$ (grams), user boluses
+$u_k$ (insulin units, U), and closed-loop insulin $v_l$ (U; automatic boluses
+and basal deviation).
+For any entry $q$, $\tau_q$ is its age at the anchor and
+$\Delta A_{n,q}(t)=A_n(t+\tau_q;p)-A_n(\tau_q;p)$ is the fraction acting after
+the anchor. $\kappa$ (mg/dL/g) is carbohydrate sensitivity, $\sigma$
+(mg/dL/U) is user-initiated insulin sensitivity, and
+$\sigma_{\mathrm{auto}}$ (mg/dL/U) is the separate closed-loop gain.
+$\mathrm{ICR}$ is the subject's observed grams of carbohydrate per insulin
+unit. $\mathrm{RMSE}_{\mathrm{model}}$ and $\mathrm{RMSE}_{\mathrm{flat}}$ are
+the root mean squared prediction errors of the model and the flat-line baseline
+(which predicts $G_0$); skill is their fractional reduction.
+The optional mean-reversion term is switched off in the reported fit.
+
+\paragraph{Main results and interpretation.} The model beats the flat-line
+baseline for all 25 subjects in sample and 23 of 25 on held-out days; median
+held-out skill is $+11.9\%$. Excluding subject 23, whose record has no
+carbohydrate entries from which to identify $\kappa$, median fitted
+sensitivities are $1.55\mgdl$ per gram and $14.7\mgdl$ per unit. Both are
+roughly two to three times below the standard clinical rules of thumb.
+Closed-loop damping and regression dilution from error in self-reported
+carbohydrate counts are two possible explanations; this analysis does not
+distinguish them. The gain \emph{ratio} largely reflects the subject's existing
+bolusing ratio through the prior. The hour-of-day pump-settings stage yields
+profiles for 22 subjects and withholds the correction factor for eight of
+them. These retrospective profiles are not validated against clinical outcomes
+and must not be used to calculate an insulin dose.
+
+\clearpage
 \tableofcontents
 \bigskip
 
@@ -1607,5 +1675,112 @@ J.~Walsh and R.~Roberts.
 \newblock Source of the 500 and 1800 rules used in \eqref{eq:prior}.
 
 \end{thebibliography}
+
+\clearpage
+\section*{Glossary of key terms}
+\phantomsection\addcontentsline{toc}{section}{Glossary of key terms}
+
+The definitions below describe how terms are used in this analysis.
+
+\begingroup\small
+\begin{description}[style=nextline,itemsep=2pt,parsep=0pt,topsep=4pt]
+  \item[500 and 1800 rules] Clinical rules of thumb that estimate
+        $\mathrm{ICR}=500/\mathrm{TDD}$ and $\mathrm{ISF}=1800/\mathrm{TDD}$.
+        They provide reference values, not the subject-specific ratio used by
+        the fit's prior.
+  \item[Anchor] The timestamp at which a modelled trajectory begins. Its
+        starting glucose $G_0$ is the median of three nearby CGM readings.
+  \item[Automated insulin delivery (AID)] A pump system that adjusts insulin
+        delivery in response to glucose readings; also called closed-loop
+        delivery here.
+  \item[Basal rate] Insulin delivered continuously, expressed in units per
+        hour (U/h). The response model uses deviations from each subject's
+        usual basal delivery.
+  \item[Bolus] A discrete insulin dose in units (U), entered by the user for
+        food or a correction, or delivered automatically by the AID system.
+  \item[Bound] An allowed lower or upper limit on a fitted parameter. An
+        estimate resting on a bound may reflect weak identification or a
+        mismatch between the model and the data.
+  \item[Carbohydrate sensitivity ($\kappa$)] The fitted cumulative glucose
+        rise, in mg/dL per gram of carbohydrate, in the response model.
+  \item[Closed-loop insulin] Automatic boluses and deviations from usual
+        basal delivery. Because the controller responds to glucose, this
+        input has its own gain $\sigma_{\mathrm{auto}}$, which cannot be read
+        as a physiological sensitivity.
+  \item[Collinearity] The tendency of carbohydrate grams and meal-bolus units
+        to rise together, making their separate effects hard to estimate.
+  \item[Continuous glucose monitoring (CGM)] Repeated sensor estimates of
+        glucose concentration, recorded here on a nominal five-minute grid
+        in mg/dL.
+  \item[Correction factor (CF)] In the pump-setting equations here, insulin
+        units per mg/dL above target, equal to $1/\mathrm{ISF}$.
+  \item[Correction window] A trajectory anchored at a user bolus with no
+        recorded carbohydrate nearby; it helps estimate insulin sensitivity
+        separately from carbohydrate sensitivity.
+  \item[Cumulative response fraction ($A_n$)] The fraction of a dose's
+        modelled effect that has occurred by a given time; it rises from zero
+        toward one.
+  \item[Dawn phenomenon] A possible early-morning rise in glucose or insulin
+        need. The basal-profile analysis looks for this pattern but does not
+        establish it reliably in this cohort.
+  \item[Erlang response kernel] The time curve used for dose action. An
+        order-2 kernel describes carbohydrate absorption and an order-3
+        kernel describes insulin action in this model.
+  \item[Fasting segment] A period used to estimate the basal profile, with no
+        recorded carbohydrate or user bolus in the surrounding exclusion
+        window.
+  \item[Flat-line baseline] The comparison prediction that glucose remains
+        at the trajectory's starting value $G_0$.
+  \item[Fourier harmonic] A sine or cosine component of a smooth, repeating
+        24-hour sensitivity profile.
+  \item[Gain] A coefficient scaling a response curve, such as $\kappa$ for
+        carbohydrate or $\sigma$ for user-initiated insulin. It sets the
+        response size, while a peak time sets its timing.
+  \item[Held-out day] A day excluded from parameter fitting and used to
+        assess prediction on unseen data; the subject-level fit holds out
+        every fourth day.
+  \item[Identifiability] Whether the available data can distinguish a
+        parameter from other parameters and determine its value. A good
+        predicted net excursion does not by itself identify both gains.
+  \item[Insulin on board (IOB)] The units from earlier insulin doses whose
+        modelled action has not yet occurred, computed from $1-A_3$.
+  \item[Insulin sensitivity factor (ISF)] The glucose fall in mg/dL per unit
+        of insulin. The fitted subject-level counterpart is $\sigma$.
+  \item[Insulin-to-carbohydrate ratio (ICR)] Grams of carbohydrate per unit
+        of meal insulin. The fit's ratio prior uses each subject's observed
+        meal boluses, rather than the 500 rule.
+  \item[Mean reversion] An optional model term pulling an anchored trajectory
+        toward the subject's typical glucose. It is disabled in the reported
+        fits.
+  \item[Open-loop insulin delivery] Delivery without automatic adjustment in
+        response to current glucose, as opposed to AID control.
+  \item[Peak time] The time from delivery to the maximum \emph{rate} of a
+        dose's modelled action; it is a fitted shape parameter, not the time
+        when all action is complete.
+  \item[Prior] An added constraint on the fit. Here it favours
+        $\kappa/\sigma\approx1/\mathrm{ICR}$, so the gain ratio partly
+        reflects the subject's existing bolusing practice.
+  \item[Quiet window] A trajectory with no recorded carbohydrate or user
+        bolus nearby, used mainly to constrain the automatic-insulin term.
+  \item[Regression dilution] A downward bias in a fitted effect when its
+        measured input is noisy; errors in reported carbohydrate grams could
+        lower the estimated $\kappa$.
+  \item[Root mean squared error (RMSE)] The square root of the mean squared
+        prediction error, reported here in mg/dL.
+  \item[Shrinkage] A penalty that pulls hourly Fourier harmonics toward zero,
+        making the profile approach a constant subject-level gain.
+  \item[Skill] The fractional RMSE improvement over the flat-line baseline:
+        $1-\mathrm{RMSE}_{\mathrm{model}}/\mathrm{RMSE}_{\mathrm{flat}}$.
+        Positive skill means the model predicts better than that baseline.
+  \item[Total daily dose (TDD)] A subject's total delivered insulin over a
+        day, expressed in U/day and used for rule-of-thumb reference values.
+  \item[Variable projection] Fitting method that solves the gains by bounded
+        linear least squares for each trial pair of response peak times, then
+        searches only over those peak times.
+  \item[Window (trajectory)] A segment of CGM observations after an anchor,
+        together with doses still acting from before it and doses delivered
+        during it. Meal, correction, and quiet windows are fitted jointly.
+\end{description}
+\endgroup
 
 \end{document}
