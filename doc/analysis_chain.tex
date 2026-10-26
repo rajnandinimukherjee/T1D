@@ -896,9 +896,13 @@ not distinguish between them}.
 
 The two differ in one testable way: regression dilution should bite hardest
 where the counts are least reliable. Coarse, round-numbered entries are a crude
-proxy for guessed rather than weighed portions, and across the 24 fitted
-subjects the proportion of entries landing on a multiple of 5 g varies widely,
-from 32\% to 100\%. If dilution dominated, carbohydrate sensitivity should fall
+proxy for guessed rather than weighed portions, and across the 24 subjects with
+a usable carbohydrate sensitivity the proportion of entries landing on a
+multiple of 5 g varies widely, from 32\% to 100\%. (The selection is 24 and not
+22: a subject is included when $\kappa$ itself is estimable, not when the fit's
+overall status is clean, since that status also fires for a pinned nuisance
+gain that says nothing about $\kappa$ --- the same distinction drawn in
+Section~\ref{sec:pumpgates}.) If dilution dominated, carbohydrate sensitivity should fall
 as that proportion rises. It does not: the rank correlation is
 $\rho = +0.08$ ($p = 0.72$), and a second proxy, the spread of each subject's
 entries, is likewise not significant ($\rho = -0.31$, $p = 0.14$).
@@ -1219,8 +1223,8 @@ rung is then refitted on all days. Selecting the first admissible rung turned
 out to be degenerate: it always chose the softest one, so the amplitude of the
 profile was set by what positivity happened to permit rather than by what
 predicted. The flat profile is always a candidate, so ``the data do not support
-a time-varying setting'' is a reachable conclusion --- 3 of 22 subjects collapse
-to it.
+a time-varying setting'' is a reachable conclusion --- subjects 7, 18 and 20
+collapse to it.
 
 Admissibility is then two separate tests with two separate remedies, and the
 distinction matters.
@@ -1239,7 +1243,8 @@ $\mathrm{ICR}$, because $\mathrm{ICR}$ is a \emph{ratio} of the two gains and
 survives the collinear collapse that neither gain survives alone. So a subject
 whose fitted $\mathrm{ISF}$ is 1.7 mg/dL/U still gets an $\mathrm{ICR}$ and a
 basal profile, with the correction factor withheld and the reason recorded.
-Eight of the 22 derived subjects are in that position.
+Eight of the 22 derived subjects are in that position: 1, 3, 5, 11, 12, 14,
+20 and 24.
 
 The justification for keeping an open-loop window on a closed-loop gain is
 worth stating precisely, because the obvious framing is wrong. A low fitted
@@ -1409,8 +1414,19 @@ strict parser rejects the entire file rather than the offending field. An
 earlier version of the store had 22 of 26 files invalid for exactly this
 reason. Non-finite values are now serialised as null with boolean flags
 carrying the meaning, and the writer passes \code{allow\_nan=False} so that a
-violation fails at the point of writing rather than silently producing a file
-that only some readers can parse.
+violation fails at the point of writing.
+
+Why that guard belongs at the writer rather than in a validation pass is worth
+drawing out, because the two offending values arrived by different routes. The
+infinity was \emph{structural}: the flat limit of the ladder genuinely is
+infinite shrinkage, so it was certain to be emitted for any subject whose
+profile collapsed to flat. The \code{NaN} was \emph{conditional}: it arises
+only when a daily mean sensitivity is non-positive, so it surfaces on a
+degenerate fit and nowhere else. A test over well-behaved subjects would have
+caught neither --- the first because the path is normal rather than
+exceptional, the second because the path is rare. A writer that refuses to
+serialise a non-finite value fails on the first write that takes either path,
+whichever subject happens to trigger it.
 
 \subsection{Scope of this stage}
 
