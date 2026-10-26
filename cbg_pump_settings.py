@@ -877,10 +877,26 @@ def fit_record_gate(
             "the subject-level fit reports a gain this stage depends on as "
             "unidentified: " + ", ".join(sorted(blocking))
         )
+
+    # ``gain_caveats`` is the fitter's own per-gain account of what went
+    # wrong, and is preferred over inferring it from ``parameters_at_bounds``
+    # because it says *why*.  For subject 23 it reports that the
+    # unconstrained insulin sensitivity was -5.77 before clipping -- a
+    # negative sensitivity, meaning insulin appeared to raise glucose -- which
+    # is a far stronger signal than the bare fact that the gain sits on a
+    # bound, and is not recoverable from the clipped value of 0.0 alone.
+    gain_caveats = record.get("gain_caveats") or {}
+    flagged = set(gain_caveats).intersection(PRINCIPAL_GAINS)
+    for gain in sorted(flagged.difference(blocking)):
+        reasons.append(
+            f"the subject-level fit flags a gain this stage depends on: "
+            f"{gain}: {gain_caveats[gain]}"
+        )
+
     at_bounds = set(
         (record.get("identifiability") or {}).get("parameters_at_bounds") or []
     )
-    pinned = at_bounds.intersection(PRINCIPAL_GAINS)
+    pinned = at_bounds.intersection(PRINCIPAL_GAINS).difference(blocking | flagged)
     if pinned:
         reasons.append(
             "the subject-level fit pinned a gain this stage depends on to a "
@@ -906,27 +922,42 @@ def fit_record_caveats(record: dict[str, Any]) -> list[str]:
     in the output because the hourly numbers carry no trace of them -- a
     profile derived from a fit whose carbohydrate kernel was pinned at its
     shortest allowed peak time looks exactly like one that was not.
+
+    The fitter's own ``gain_caveats`` are quoted verbatim where it supplies
+    them, rather than re-derived.  It knows why a gain is suspect and this
+    module only knows that it is, so paraphrasing would lose the reason.
     """
     caveats: list[str] = []
     status = record.get("fit_status")
     unidentified = set(record.get("unidentified_parameters") or [])
-    if status == "partially_identified":
+
+    gain_caveats = record.get("gain_caveats") or {}
+    covered = set()
+    for gain in sorted(set(gain_caveats).difference(PRINCIPAL_GAINS)):
+        caveats.append(f"{gain}: {gain_caveats[gain]}")
+        covered.add(gain)
+
+    if status == "partially_identified" and not covered:
         named = sorted(unidentified.difference(PRINCIPAL_GAINS))
         caveats.append(
             "the subject-level fit is marked partially identified"
             + (f" ({', '.join(named)})" if named else " without naming a parameter")
             + "; the gains this stage depends on were still measured"
         )
-    other_unidentified = sorted(unidentified.difference(PRINCIPAL_GAINS))
+
+    other_unidentified = sorted(
+        unidentified.difference(PRINCIPAL_GAINS).difference(covered)
+    )
     if other_unidentified and status != "partially_identified":
         caveats.append(
             "unidentified in the subject-level fit, though not used directly "
             "here: " + ", ".join(other_unidentified)
         )
+
     at_bounds = set(
         (record.get("identifiability") or {}).get("parameters_at_bounds") or []
     )
-    other_pinned = sorted(at_bounds.difference(PRINCIPAL_GAINS))
+    other_pinned = sorted(at_bounds.difference(PRINCIPAL_GAINS).difference(covered))
     if other_pinned:
         caveats.append(
             "pinned to a bound in the subject-level fit: "

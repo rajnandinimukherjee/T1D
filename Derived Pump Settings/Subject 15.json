@@ -743,8 +743,7 @@
   },
   "status": "derived",
   "subject_level_caveats": [
-    "the subject-level fit is marked partially identified without naming a parameter; the gains this stage depends on were still measured",
-    "pinned to a bound in the subject-level fit: insulin_sensitivity_auto. The shapes are held fixed here, so a pinned shape propagates into every hour of the profile."
+    "insulin_sensitivity_auto: pinned at a bound, so it is a constraint the fit ran into rather than a value the data determined"
   ],
   "subject_level_generalisation": {
     "holdout_skill_vs_flat": 0.08857,

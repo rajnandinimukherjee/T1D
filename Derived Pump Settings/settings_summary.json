@@ -58,7 +58,7 @@
     },
     {
       "patient": 23,
-      "reason": "the subject-level fit reports a gain this stage depends on as unidentified: carb_sensitivity; the subject-level fit pinned a gain this stage depends on to a bound rather than measuring it: carb_sensitivity, insulin_sensitivity"
+      "reason": "the subject-level fit reports a gain this stage depends on as unidentified: carb_sensitivity; the subject-level fit flags a gain this stage depends on: insulin_sensitivity: unconstrained estimate is -5.77, clipped to its bound; the windows feeding it are probably mislabelled"
     }
   ]
 }

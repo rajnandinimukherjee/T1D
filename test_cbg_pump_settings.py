@@ -562,6 +562,46 @@ def test_nuisance_problems_are_caveats_not_refusals():
     ) == []
 
 
+def test_gain_caveats_are_consumed_rather_than_re_derived():
+    """The fitter's per-gain caveats are authoritative and quoted verbatim.
+
+    For subject 23 the fitter reports that the unconstrained insulin
+    sensitivity was -5.77 before clipping -- insulin apparently RAISING
+    glucose. That is a far stronger signal than the bare fact that the gain
+    sits on a bound, and it is not recoverable from the clipped 0.0 at all,
+    so it must block and the reason must survive into the refusal.
+    """
+    record = {
+        "fit_status": "partially_identified",
+        "unidentified_parameters": [],
+        "holdout": {"test": {"skill_vs_flat": 0.2}},
+        "gain_caveats": {
+            "insulin_sensitivity": (
+                "unconstrained estimate is -5.77, clipped to its bound"
+            )
+        },
+    }
+    reasons = fit_record_gate(record)
+    assert reasons, "a flagged principal gain must block"
+    assert "-5.77" in reasons[0], "the fitter's reason must survive verbatim"
+
+    # A caveat on a gain this stage does not re-solve is reported, not fatal.
+    nuisance = {
+        "fit_status": "partially_identified",
+        "unidentified_parameters": [],
+        "holdout": {"test": {"skill_vs_flat": 0.27}},
+        "gain_caveats": {
+            "insulin_sensitivity_auto": "pinned at a bound, so it is a constraint"
+        },
+    }
+    assert fit_record_gate(nuisance) == []
+    caveats = fit_record_caveats(nuisance)
+    assert any("insulin_sensitivity_auto" in c and "pinned" in c for c in caveats)
+    # The fitter's wording is used, not a paraphrase, and not duplicated by a
+    # second generic "partially identified" line.
+    assert len(caveats) == 1
+
+
 def test_an_unrecognised_fit_status_is_refused():
     """A future fitter inventing a status must not be silently trusted."""
     assert fit_record_gate(
