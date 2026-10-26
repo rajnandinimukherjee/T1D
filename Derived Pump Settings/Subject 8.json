@@ -294,6 +294,7 @@
         "holdout_rmse": 62.7494,
         "holdout_skill_vs_flat": 0.08019,
         "insulin_peak_to_trough": 1.642,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 0.25
       },
@@ -302,6 +303,7 @@
         "holdout_rmse": 62.7045,
         "holdout_skill_vs_flat": 0.08085,
         "insulin_peak_to_trough": 1.429,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 0.5
       },
@@ -310,6 +312,7 @@
         "holdout_rmse": 62.4963,
         "holdout_skill_vs_flat": 0.0839,
         "insulin_peak_to_trough": 1.264,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 1.0
       },
@@ -318,6 +321,7 @@
         "holdout_rmse": 62.3083,
         "holdout_skill_vs_flat": 0.08665,
         "insulin_peak_to_trough": 1.112,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 2.0
       },
@@ -326,6 +330,7 @@
         "holdout_rmse": 62.2818,
         "holdout_skill_vs_flat": 0.08704,
         "insulin_peak_to_trough": 1.035,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 4.0
       },
@@ -334,6 +339,7 @@
         "holdout_rmse": 62.2909,
         "holdout_skill_vs_flat": 0.08691,
         "insulin_peak_to_trough": 1.009,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 8.0
       },
@@ -342,6 +348,7 @@
         "holdout_rmse": 62.2952,
         "holdout_skill_vs_flat": 0.08685,
         "insulin_peak_to_trough": 1.002,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 16.0
       },
@@ -350,6 +357,7 @@
         "holdout_rmse": 62.2964,
         "holdout_skill_vs_flat": 0.08683,
         "insulin_peak_to_trough": 1.001,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 32.0
       },
@@ -358,6 +366,7 @@
         "holdout_rmse": 62.2968,
         "holdout_skill_vs_flat": 0.08682,
         "insulin_peak_to_trough": 1.0,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 64.0
       },
@@ -366,6 +375,7 @@
         "holdout_rmse": 62.2969,
         "holdout_skill_vs_flat": 0.08682,
         "insulin_peak_to_trough": 1.0,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 256.0
       },
@@ -374,8 +384,9 @@
         "holdout_rmse": 62.2969,
         "holdout_skill_vs_flat": 0.08682,
         "insulin_peak_to_trough": 1.0,
+        "is_flat_limit": true,
         "problems": [],
-        "shrinkage": Infinity
+        "shrinkage": null
       }
     ],
     "largest_insulin_peak_to_trough_on_ladder": 1.642,
@@ -743,6 +754,7 @@
     "icr": true
   },
   "status": "derived",
+  "subject_level_caveats": [],
   "subject_level_generalisation": {
     "holdout_skill_vs_flat": 0.06302,
     "marginal": false,
@@ -769,7 +781,14 @@
     "insulin_sensitivity_ratio_auto_over_user": 1.5663509351331437,
     "n_correction_windows": 4,
     "n_quiet_windows": 3,
-    "parameters_at_bounds": []
+    "parameters_at_bounds": [],
+    "sign_reversed_gains": [],
+    "unconstrained_gains": {
+      "carb_sensitivity": 2.9758173034924655,
+      "insulin_sensitivity": 27.653769597218027,
+      "insulin_sensitivity_auto": 43.31550786855895,
+      "reversion_fraction": 0.0
+    }
   },
   "target_glucose_mg_dl": 110.0
 }

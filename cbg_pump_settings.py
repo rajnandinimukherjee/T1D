@@ -264,6 +264,15 @@ DEFAULT_TARGET_GLUCOSE_MG_DL = 110.0
 # 12 (+0.008) and 22 (+0.014) sit here.
 MARGINAL_HOLDOUT_SKILL = 0.05
 
+# The two gains this stage re-solves and divides into.  Only these block;
+# everything else in the fit degrades the result without invalidating it.
+PRINCIPAL_GAINS = ("carb_sensitivity", "insulin_sensitivity")
+
+# Fit states this code knows how to interpret.  Anything else is treated as
+# a refusal rather than assumed benign, so a future fitter that invents a
+# status cannot have it silently ignored here.
+KNOWN_FIT_STATUSES = ("success", "partially_identified")
+
 DISCLAIMER = (
     "Retrospective description of recorded data. Not validated against any "
     "clinical outcome, not compared against a reference basal test, and "
@@ -275,6 +284,22 @@ DISCLAIMER = (
 
 class PumpSettingsError(ValueError):
     """Raised when hourly settings cannot be derived for a subject."""
+
+
+def _json_number(value: float) -> float | None:
+    """A float safe to serialise, or ``None`` if it is not finite.
+
+    ``json.dumps`` happily writes bare ``NaN`` and ``Infinity``, neither of
+    which is valid JSON; a strict parser rejects the entire file rather than
+    the one field.  Both arise naturally here -- the flat limit of the
+    shrinkage ladder *is* infinity, and a degenerate fit gives a NaN relative
+    profile -- so every number that can be non-finite goes through this on
+    the way out.  The accompanying boolean flags
+    (``collapsed_to_flat_profile``) carry the meaning that the infinity would
+    otherwise have.
+    """
+    number = float(value)
+    return number if np.isfinite(number) else None
 
 
 # --------------------------------------------------------------------------
@@ -809,24 +834,57 @@ def fit_record_gate(
     Three disqualifications, all read off the fitting record rather than
     re-derived here:
 
-    * the fit did not succeed, or named a gain as unidentified -- subject 23
-      has no carbohydrate entries at all, so its carbohydrate sensitivity is
-      0.00 by vacuity rather than by measurement, and an ICR built on it
-      would be fabricated rather than merely noisy;
+    * either *principal gain* was named unidentified or pinned to a bound --
+      subject 23 has no carbohydrate entries at all, so its carbohydrate
+      sensitivity is 0.00 by vacuity rather than by measurement, and an ICR
+      built on it would be fabricated rather than merely noisy;
+    * the fit ended in a state this code does not recognise;
     * the fitted parameters do not beat a flat line on held-out days, which
       means the subject-level model does not generalise and hour-of-day
-      structure *within* it cannot be meaningful;
-    * no usable meal windows.
+      structure *within* it cannot be meaningful.
+
+    Only ``carb_sensitivity`` and ``insulin_sensitivity`` block, because they
+    are the only two quantities this stage re-solves and divides into.  A
+    bound hit on a shape or on the closed-loop gain degrades the fit without
+    invalidating those two, so it is reported as a caveat by
+    :func:`fit_record_caveats` rather than refused.  That distinction is
+    worth the extra function: blanket-refusing anything not marked a clean
+    success discards subjects 10 and 15, whose principal gains are sound
+    (ISF 20.37 and 14.10) and which between them have the best basal
+    coverage in the cohort, over bounds hits on ``food_peak_minutes`` and
+    ``insulin_sensitivity_auto``.
+
+    The bounds check is not redundant with the unidentified list, and subject
+    23 is why.  Its record names only ``carb_sensitivity`` as unidentified,
+    but ``insulin_sensitivity`` is *also* zero, pinned at its lower bound,
+    with the entire insulin effect absorbed by the closed-loop term.  A gain
+    sitting on a bound is a fit that wanted to leave the physiological range
+    and was stopped, which is a silent failure rather than a measurement --
+    and a zero ISF is the one value it is least safe to carry forward, since
+    everything downstream divides into it.
     """
     reasons: list[str] = []
     status = record.get("fit_status")
-    if status != "success":
-        reasons.append(f"subject-level fit status is {status!r}, not 'success'")
-    unidentified = record.get("unidentified_parameters") or []
-    if unidentified:
+    if status not in KNOWN_FIT_STATUSES:
         reasons.append(
-            "the subject-level fit reports these parameters as unidentified: "
-            + ", ".join(sorted(unidentified))
+            f"subject-level fit status is {status!r}, which this code does "
+            "not recognise"
+        )
+    unidentified = set(record.get("unidentified_parameters") or [])
+    blocking = unidentified.intersection(PRINCIPAL_GAINS)
+    if blocking:
+        reasons.append(
+            "the subject-level fit reports a gain this stage depends on as "
+            "unidentified: " + ", ".join(sorted(blocking))
+        )
+    at_bounds = set(
+        (record.get("identifiability") or {}).get("parameters_at_bounds") or []
+    )
+    pinned = at_bounds.intersection(PRINCIPAL_GAINS)
+    if pinned:
+        reasons.append(
+            "the subject-level fit pinned a gain this stage depends on to a "
+            "bound rather than measuring it: " + ", ".join(sorted(pinned))
         )
     holdout = (record.get("holdout") or {}).get("test") or {}
     skill = holdout.get("skill_vs_flat")
@@ -837,6 +895,46 @@ def fit_record_gate(
             "not generalise, so an hour-of-day refinement of it would not either"
         )
     return reasons
+
+
+def fit_record_caveats(record: dict[str, Any]) -> list[str]:
+    """Problems with the underlying fit that weaken it without disqualifying it.
+
+    These are the things :func:`fit_record_gate` deliberately lets through:
+    a fit marked partially identified whose principal gains are nonetheless
+    sound, and bounds hits on shapes or on the closed-loop gain.  They belong
+    in the output because the hourly numbers carry no trace of them -- a
+    profile derived from a fit whose carbohydrate kernel was pinned at its
+    shortest allowed peak time looks exactly like one that was not.
+    """
+    caveats: list[str] = []
+    status = record.get("fit_status")
+    unidentified = set(record.get("unidentified_parameters") or [])
+    if status == "partially_identified":
+        named = sorted(unidentified.difference(PRINCIPAL_GAINS))
+        caveats.append(
+            "the subject-level fit is marked partially identified"
+            + (f" ({', '.join(named)})" if named else " without naming a parameter")
+            + "; the gains this stage depends on were still measured"
+        )
+    other_unidentified = sorted(unidentified.difference(PRINCIPAL_GAINS))
+    if other_unidentified and status != "partially_identified":
+        caveats.append(
+            "unidentified in the subject-level fit, though not used directly "
+            "here: " + ", ".join(other_unidentified)
+        )
+    at_bounds = set(
+        (record.get("identifiability") or {}).get("parameters_at_bounds") or []
+    )
+    other_pinned = sorted(at_bounds.difference(PRINCIPAL_GAINS))
+    if other_pinned:
+        caveats.append(
+            "pinned to a bound in the subject-level fit: "
+            + ", ".join(other_pinned)
+            + ". The shapes are held fixed here, so a pinned shape propagates "
+            "into every hour of the profile."
+        )
+    return caveats
 
 
 def evaluate_hourly_gains(
@@ -959,7 +1057,9 @@ def fit_hourly_gains(
         problems = shape_admissibility(candidate)
         swings = peak_to_trough(candidate)
         attempt: dict[str, Any] = {
-            "shrinkage": float(shrinkage),
+            # ``None`` marks the flat limit, whose shrinkage is infinite.
+            "shrinkage": _json_number(shrinkage),
+            "is_flat_limit": not np.isfinite(shrinkage),
             "admissible": not problems,
             "problems": problems,
             # Recorded at every rung, admissible or not, so the amplitude the
@@ -1023,7 +1123,9 @@ def fit_hourly_gains(
         if a["insulin_peak_to_trough"] is not None
     ]
     diagnostics = {
-        "shrinkage_accepted": float(chosen),
+        # ``None`` when the flat limit won; the boolean beside it carries
+        # that meaning without emitting a non-finite number.
+        "shrinkage_accepted": _json_number(chosen),
         "shrinkage_is_flat_limit": not np.isfinite(chosen),
         "shrinkage_selected_by": selection,
         # What the unpenalised end of the ladder wanted, before the
@@ -1373,7 +1475,15 @@ def hourly_settings_table(
             "icr_units_per_gram": (
                 round(carb_sensitivity / isf, 6) if isf > 0 else None
             ),
-            "insulin_sensitivity_relative_to_daily_mean": round(float(relative[hour]), 4),
+            # ``None`` rather than NaN when the daily mean is non-positive:
+            # json.dumps writes a bare NaN, which is not valid JSON and is
+            # rejected by strict parsers, so a degenerate fit would produce a
+            # file that some consumers cannot read at all.
+            "insulin_sensitivity_relative_to_daily_mean": (
+                round(float(relative[hour]), 4)
+                if np.isfinite(relative[hour])
+                else None
+            ),
         }
         if correction_factor_withheld is not None:
             row["correction_factor_reason"] = correction_factor_withheld
@@ -1562,6 +1672,12 @@ def derive_pump_settings(
         ),
         "subject_level_holdout": ((fit_record or {}).get("holdout") or {}).get("test"),
         "subject_level_generalisation": _generalisation_note(fit_record),
+        # Weaknesses in the underlying fit that did not disqualify it. The
+        # hourly numbers carry no trace of these, so they are reported rather
+        # than left to be rediscovered from the fitting record.
+        "subject_level_caveats": (
+            fit_record_caveats(fit_record) if fit_record is not None else None
+        ),
     }
 
 

@@ -290,6 +290,7 @@
       {
         "admissible": false,
         "insulin_peak_to_trough": 4.898,
+        "is_flat_limit": false,
         "problems": [
           "insulin sensitivity swings 4.90-fold across the day, beyond the 2.5-fold ceiling; measured circadian variation is roughly 1.3- to 2-fold, and an excess is more likely to be a time-of-day confound (such as systematically mis-estimated breakfast carbohydrate) than physiology"
         ],
@@ -300,6 +301,7 @@
         "holdout_rmse": 35.3755,
         "holdout_skill_vs_flat": 0.08296,
         "insulin_peak_to_trough": 2.161,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 0.5
       },
@@ -308,6 +310,7 @@
         "holdout_rmse": 35.2414,
         "holdout_skill_vs_flat": 0.08644,
         "insulin_peak_to_trough": 1.585,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 1.0
       },
@@ -316,6 +319,7 @@
         "holdout_rmse": 35.0337,
         "holdout_skill_vs_flat": 0.09182,
         "insulin_peak_to_trough": 1.281,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 2.0
       },
@@ -324,6 +328,7 @@
         "holdout_rmse": 35.056,
         "holdout_skill_vs_flat": 0.09124,
         "insulin_peak_to_trough": 1.099,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 4.0
       },
@@ -332,6 +337,7 @@
         "holdout_rmse": 35.1556,
         "holdout_skill_vs_flat": 0.08866,
         "insulin_peak_to_trough": 1.028,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 8.0
       },
@@ -340,6 +346,7 @@
         "holdout_rmse": 35.1983,
         "holdout_skill_vs_flat": 0.08755,
         "insulin_peak_to_trough": 1.007,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 16.0
       },
@@ -348,6 +355,7 @@
         "holdout_rmse": 35.2106,
         "holdout_skill_vs_flat": 0.08724,
         "insulin_peak_to_trough": 1.002,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 32.0
       },
@@ -356,6 +364,7 @@
         "holdout_rmse": 35.2138,
         "holdout_skill_vs_flat": 0.08715,
         "insulin_peak_to_trough": 1.0,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 64.0
       },
@@ -364,6 +373,7 @@
         "holdout_rmse": 35.2148,
         "holdout_skill_vs_flat": 0.08713,
         "insulin_peak_to_trough": 1.0,
+        "is_flat_limit": false,
         "problems": [],
         "shrinkage": 256.0
       },
@@ -372,8 +382,9 @@
         "holdout_rmse": 35.2149,
         "holdout_skill_vs_flat": 0.08713,
         "insulin_peak_to_trough": 1.0,
+        "is_flat_limit": true,
         "problems": [],
-        "shrinkage": Infinity
+        "shrinkage": null
       }
     ],
     "largest_insulin_peak_to_trough_on_ladder": 4.898,
@@ -739,6 +750,7 @@
     "icr": true
   },
   "status": "derived",
+  "subject_level_caveats": [],
   "subject_level_generalisation": {
     "holdout_skill_vs_flat": 0.0852,
     "marginal": false,
@@ -765,7 +777,14 @@
     "insulin_sensitivity_ratio_auto_over_user": 3.8106489049995,
     "n_correction_windows": 0,
     "n_quiet_windows": 15,
-    "parameters_at_bounds": []
+    "parameters_at_bounds": [],
+    "sign_reversed_gains": [],
+    "unconstrained_gains": {
+      "carb_sensitivity": 1.397731158788843,
+      "insulin_sensitivity": 13.851733079948806,
+      "insulin_sensitivity_auto": 52.784091493452266,
+      "reversion_fraction": 0.0
+    }
   },
   "target_glucose_mg_dl": 110.0
 }

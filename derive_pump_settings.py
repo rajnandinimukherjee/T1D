@@ -163,6 +163,21 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _dump(record: dict[str, Any]) -> str:
+    """Serialise a record, refusing to write anything that is not valid JSON.
+
+    ``allow_nan=False`` is the point.  By default ``json.dumps`` emits bare
+    ``NaN`` and ``Infinity``, which are not JSON; a strict parser then
+    rejects the whole file rather than the offending field, so a single
+    non-finite number silently makes a subject's settings unreadable to some
+    consumers.  Both values arise naturally here -- the flat limit of the
+    shrinkage ladder is infinite, and a degenerate fit yields a NaN relative
+    profile -- so failing loudly at the write is better than discovering it
+    downstream.
+    """
+    return json.dumps(record, indent=2, sort_keys=True, allow_nan=False) + "\n"
+
+
 def read_fit_json(parameters_dir: Path, patient: int) -> dict[str, Any]:
     """Read a subject's raw fitting record as JSON.
 
@@ -204,14 +219,15 @@ def derive_for_patient(patient: int, args: argparse.Namespace) -> dict[str, Any]
     except (FileNotFoundError, ValueError, json.JSONDecodeError) as error:
         return refusal_record(patient, f"could not read fitted parameters: {error}")
 
-    if not fit.is_usable:
-        unidentified = ", ".join(fit.unidentified_parameters) or "none"
-        return refusal_record(
-            patient,
-            f"the subject-level fit is not usable: status {fit.fit_status!r}, "
-            f"unidentified parameters: {unidentified}",
-        )
-
+    # Deliberately NOT gated on ``fit.is_usable`` here. That property is the
+    # right conservative default for a general consumer, but it refuses any
+    # fit not marked a clean success -- which in this cohort discards
+    # subjects 10 and 15 over bounds hits on a shape and on the closed-loop
+    # gain, while their carbohydrate and insulin sensitivities, the only two
+    # quantities this stage re-solves, are sound. ``fit_record_gate`` inside
+    # derive_pump_settings makes that narrower judgement, and the weaknesses
+    # it lets through are reported as subject_level_caveats rather than
+    # silently dropped.
     try:
         data = load_patient_data(args.data_dir, patient)
     except (FileNotFoundError, ValueError) as error:
@@ -334,7 +350,7 @@ def main() -> None:
         record = derive_for_patient(patient, args)
         records.append(record)
         path = output_dir / f"Subject {patient}.json"
-        path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        path.write_text(_dump(record), encoding="utf-8")
 
         if record["status"] == "refused":
             print(f"Subject {patient:>2}: refused - {record['reason']}")
@@ -354,9 +370,7 @@ def main() -> None:
     if len(records) > 1:
         summary = summarise(records)
         summary_path = output_dir / "settings_summary.json"
-        summary_path.write_text(
-            json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-        )
+        summary_path.write_text(_dump(summary), encoding="utf-8")
         print(
             f"\n{summary['n_derived']}/{summary['n_subjects']} subjects derived, "
             f"{summary['n_refused']} refused, "

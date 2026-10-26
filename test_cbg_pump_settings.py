@@ -80,6 +80,7 @@ from cbg_pump_settings import (
     fasting_glucose_drift,
     fasting_sample_mask,
     fit_hourly_gains,
+    fit_record_caveats,
     fit_record_gate,
     hour_centres,
     hourly_basal_profile,
@@ -480,11 +481,103 @@ def test_credible_isf_emits_a_correction_factor():
     assert table[0]["icr_units_per_gram"] == pytest.approx(3.0 / 50.0, abs=1e-6)
 
 
+def test_zero_isf_is_caught_as_a_level_failure_and_emits_no_infinities():
+    """Subject 23's shape: both gains pinned to zero by the pooled fit.
+
+    A zero ISF is the single most dangerous value to carry forward, because
+    everything downstream divides into it. It must be caught as a level
+    failure and must not propagate as an infinity or a NaN -- in particular
+    not into the JSON, where a bare NaN is not valid and strict parsers
+    reject the whole file.
+    """
+    gains = gains_from(CircadianBasis(harmonics=0), [0.0], [0.0])
+
+    assert shape_admissibility(gains)  # non-positive everywhere
+    reason = isf_level_credible(gains)
+    assert reason is not None and "0.0" in reason
+    assert not np.isfinite(peak_to_trough(gains)["insulin"])
+
+    row = hourly_settings_table(gains, correction_factor_withheld=reason)[0]
+    assert row["correction_factor_units_per_mg_dl"] is None
+    assert row["icr_units_per_gram"] is None
+    assert row["insulin_sensitivity_relative_to_daily_mean"] is None
+    assert not [
+        key
+        for key, value in row.items()
+        if isinstance(value, float) and not np.isfinite(value)
+    ]
+    # The whole table must survive a strict JSON round trip.
+    text = json.dumps(hourly_settings_table(gains, correction_factor_withheld=reason))
+    json.loads(
+        text,
+        parse_constant=lambda c: (_ for _ in ()).throw(
+            AssertionError(f"emitted bare {c}, which is not valid JSON")
+        ),
+    )
+
+
+def test_a_principal_gain_pinned_to_a_bound_is_refused():
+    """Subject 23 names only carb_sensitivity as unidentified, but its
+    insulin_sensitivity is zero and pinned too. The bounds check catches what
+    the unidentified list misses."""
+    record = {
+        "fit_status": "success",
+        "unidentified_parameters": [],
+        "holdout": {"test": {"skill_vs_flat": 0.2}},
+        "identifiability": {
+            "parameters_at_bounds": ["carb_sensitivity", "insulin_sensitivity"]
+        },
+    }
+    reasons = fit_record_gate(record)
+    assert reasons and "pinned" in reasons[0]
+
+
+def test_nuisance_problems_are_caveats_not_refusals():
+    """Subjects 10 and 15: partially identified, nothing named, and bounds
+    hits only on a shape and the closed-loop gain.
+
+    Refusing these would discard two of the best-covered subjects in the
+    cohort over parameters this stage does not re-solve. They must pass the
+    gate and carry a stated caveat instead.
+    """
+    record = {
+        "fit_status": "partially_identified",
+        "unidentified_parameters": [],
+        "holdout": {"test": {"skill_vs_flat": 0.27}},
+        "identifiability": {
+            "parameters_at_bounds": ["food_peak_minutes", "insulin_sensitivity_auto"]
+        },
+    }
+    assert fit_record_gate(record) == []
+    caveats = fit_record_caveats(record)
+    assert any("partially identified" in c for c in caveats)
+    assert any("food_peak_minutes" in c for c in caveats)
+    # A clean fit earns no caveats at all.
+    assert fit_record_caveats(
+        {
+            "fit_status": "success",
+            "unidentified_parameters": [],
+            "identifiability": {"parameters_at_bounds": []},
+        }
+    ) == []
+
+
+def test_an_unrecognised_fit_status_is_refused():
+    """A future fitter inventing a status must not be silently trusted."""
+    assert fit_record_gate(
+        {"fit_status": "experimental", "holdout": {"test": {"skill_vs_flat": 0.3}}}
+    )
+
+
 def test_fit_record_gate():
     """Each disqualification the gate is responsible for, and one clean pass."""
     cases = [
         ("clean fit", {"fit_status": "success", "holdout": {"test": {"skill_vs_flat": 0.2}}}, False),
-        ("not successful", {"fit_status": "partially_identified"}, True),
+        (
+            "partially identified, principal gains sound",
+            {"fit_status": "partially_identified", "holdout": {"test": {"skill_vs_flat": 0.2}}},
+            False,
+        ),
         (
             "unidentified gain",
             {
