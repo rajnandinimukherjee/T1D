@@ -69,9 +69,11 @@ relationship to the published physiological models it derives from, the
 measures taken against the collinearity, and what the fitted model does and
 does not achieve: all 25 subjects beat a flat-line baseline in sample and 23 of
 25 do so on held-out days, while the fitted sensitivities come out two to three
-times below the standard clinical rules of thumb --- a consequence, we argue,
-of measuring an attenuated closed-loop response rather than an open-loop
-physiological one. Figures are generated directly from the dataset and from the
+times below the standard clinical rules of thumb. We report that gap as an
+observation with two candidate explanations --- closed-loop damping of
+excursions, and regression dilution from error in self-reported carbohydrate
+counts --- and are explicit that this analysis does not distinguish them.
+Figures are generated directly from the dataset and from the
 live model and fitting code by the scripts in \code{doc/scripts/}. Nothing
 described here is a medical device or clinical decision support, and the
 hour-of-day pump settings of Section~\ref{sec:pump} in particular must not be
@@ -828,8 +830,8 @@ Held-out against in-sample skill; points on the dashed diagonal generalise
 perfectly, and subject 16 is the clear outlier, fitting well in sample and
 failing out of it. Subjects 12 and 22 sit just above zero. (c) The fitted gains.
 The dashed line marks the $3.6\mgdl$ per gram implied by the rules of 500 and
-1800: all but one subject fall below it, for the closed-loop reasons discussed
-in the text.}
+1800: all but one subject falls below it, for the reasons discussed in
+Section~\ref{sec:results}.}
 \label{fig:results}
 \end{figure}
 
@@ -1017,7 +1019,7 @@ These numbers describe the \emph{conditioning} of the problem, not the accuracy
 of the answer. They say the data constrain $\sigma$ better when correction
 windows are included; they do not say the resulting estimate is correct. The
 fitted sensitivities remain well below the clinical rules of thumb even after
-regularisation, for the closed-loop reasons given in Section~\ref{sec:results},
+regularisation, for the reasons given in Section~\ref{sec:results},
 and the ridge in Figure~\ref{fig:ident}(b) is a reminder that without either
 correction windows or a prior there would be very little pinning them down at
 all.
@@ -1031,7 +1033,12 @@ The stages above produce, per subject, gains that are constant over the day.
 This stage (\code{cbg\_pump\_settings.py}, with a CLI
 \code{derive\_pump\_settings.py} and 30 tests of its own) turns them into the
 three quantities an insulin pump is configured with, each as a function of hour
-of day $h$. The clinical dosing rule they feed is
+of day $h$. It loads the fit through
+\code{cbg\_parameter\_fitting.load\_fit\_record}, which returns a
+\code{FittedModel} carrying the window selection, the reversion flag and the
+prior strength the fit actually used, together with an \code{is\_usable} gate
+--- so the hourly stage cannot silently inherit a fit made under different
+settings than it assumes. The clinical dosing rule they feed is
 \begin{equation}
   \text{insulin} \;=\; \max\!\big(A + B - \mathrm{IOB},\ 0\big),
   \qquad
@@ -1171,15 +1178,19 @@ Eight of the 22 derived subjects are in that position.
 
 The justification for keeping an open-loop window on a closed-loop gain is
 worth stating precisely, because the obvious framing is wrong. A low fitted
-$\mathrm{ISF}$ may be an entirely \emph{accurate} measurement of an attenuated
-quantity (Section~\ref{sec:results}); the guard is not a judgement on the fit.
-It exists because of what the number is consumed as. A correction factor
-entered into a pump is inverted and multiplied by a glucose excursion, so it
-must be an open-loop sensitivity. The fitted gain is smaller than that because
-the controller damps the very excursion the bolus is being credited for, and
-inverting an attenuated $\mathrm{ISF}$ therefore \emph{overstates} the dose ---
-the dangerous direction. The window is calibrated on open-loop expectations
-deliberately: it stops the inversion, it does not grade the estimate.
+$\mathrm{ISF}$ may be an entirely \emph{accurate} measurement of a biased
+quantity; the guard is not a judgement on the fit. It exists because of what
+the number is consumed as. A correction factor entered into a pump is inverted
+and multiplied by a glucose excursion, so it must be an open-loop sensitivity.
+
+Note that this argument does \emph{not} depend on knowing why the fitted gains
+are low. Section~\ref{sec:results} gives two candidate mechanisms and declines
+to choose between them --- but both bias the gain \emph{downward} relative to
+the open-loop sensitivity a pump inverts, and inverting a downward-biased
+$\mathrm{ISF}$ overstates the dose, which is the dangerous direction. The
+guard is therefore better for not resting on the mechanism: it is calibrated on
+open-loop expectations deliberately, it stops the inversion, and it does not
+grade the estimate.
 
 \paragraph{An amplitude cap at 2.5-fold} limits the peak-to-trough ratio of
 either profile. One subject fits a 4.3-fold swing in $\mathrm{ISF}$ whose
@@ -1193,6 +1204,15 @@ sensitivity is roughly 1.3- to 2-fold, so a 4-fold swing taken literally would
 imply a breakfast carbohydrate ratio four times the midnight one. The cap is
 the safe direction; the uncapped value is reported separately so the finding is
 not lost.
+
+\paragraph{Inherited weakness is flagged, not gated.} An hourly decomposition
+can be no better evidenced than the pooled fit it comes from, so each subject
+carries a \code{subject\_level\_generalisation} record: its held-out skill, a
+note, and a \code{marginal} flag set when that skill clears zero by less than
+0.05. Subjects 12 ($+0.008$) and 22 ($+0.014$) trip it. They beat a flat line
+and so are not refused, but clearing the bar by a fraction of a percent
+supports far less than clearing it comfortably, and the flag says so rather
+than leaving a reader to compare two numbers in different files.
 
 \subsection{The basal profile}
 
@@ -1240,18 +1260,49 @@ left alone, plus a correction for the drift it failed to cancel''. It describes
 a closed-loop system near steady state. It is \emph{not} an open-loop basal
 requirement and \emph{not} what a clinical basal test would return.
 
-\subsection{A negative result worth recording}
+\subsection{A negative result, and an attempt to explain it}
 
 Individual subjects show real circadian structure --- peak-to-trough ratios up
 to 2.45 after capping --- but \textbf{the phase does not align across
 subjects}. The cohort median profile is consequently almost flat: about 1.03 to
 1.04 overnight, a trough of 0.93 around 18:00, roughly 1.12 peak to trough.
 
-So individual circadian structure is detectable, while a common population
-phase is not, at least not through this estimator. That is worth stating
-plainly, because a cohort-averaged ``dawn phenomenon'' profile would have been
-the expected result and reporting only the individual profiles would quietly
-imply one exists.
+The careful statement is not that there is no population dawn phenomenon, but
+that \emph{no common phase is detectable through this estimator on closed-loop
+data}. That is worth recording, because a cohort-averaged dawn profile is the
+expected result and reporting only the individual profiles would quietly imply
+one exists.
+
+One hypothesis for the null is that closed-loop control absorbs the dawn effect
+before it reaches glucose. That is testable in principle, because if the loop
+were compensating, the signature should appear in the \emph{controller's}
+behaviour instead --- and $R(h)$ over fasting segments measures exactly that.
+Across the 13 subjects with at least 18 hours of basal coverage, each
+normalised to their own mean fasting basal, the median relative delivery is
+0.827 at dawn (04:00--08:00) against 0.844 overnight (23:00--03:00). The
+controller is not delivering more at dawn, and automatic boluses are already
+counted in that figure, so it is not hiding in the bolus channel either.
+Delivery is the only channel the loop has, so the absorption hypothesis does
+not survive.
+
+There is a faint signature in the other direction: median residual glucose
+drift is $-1.0$ mg/dL/h at dawn against $-3.0$ overnight, about $+2$ mg/dL/h
+less negative, which is the right sign for a weak uncompensated dawn effect.
+It is far too small to produce the clean $\mathrm{ISF}$ profile a textbook dawn
+phenomenon would predict. The reading is therefore neither of the two
+possibilities we began with: a weak uncompensated dawn signal in glucose, with
+no sign the loop is working harder to suppress it. That points toward the
+effect simply being small in this cohort, with insufficient estimator power
+remaining as an alternative this cannot rule out.
+
+\begin{provisional}
+This paragraph is exploratory observation, not a test with a result. It rests
+on 13 of 25 subjects; the figures are medians over subjects rather than a
+fitted contrast with an interval; and daytime coverage is thin --- hours
+11:00--21:00 have as few as 7 contributing subjects, with drift medians
+swinging by $\pm 12$ mg/dL/h. Only the overnight-versus-dawn comparison carries
+the full 13 subjects and is meal-free enough to trust.
+\end{provisional}
 
 \subsection{Scope of this stage}
 
