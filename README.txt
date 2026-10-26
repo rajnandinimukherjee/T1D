@@ -41,29 +41,137 @@ Notes:
 - Subject IDs are anonymized.
 
 Python helpers:
-- `patient_data.py` provides the reusable `load_patient_data(data_dir, patient)`
-  loader. It parses timestamps, cleans numeric CGM readings, preserves all CSV
-  columns, and adds a day-level `date` column.
-- `visualization_plots.py` contains the plotting functions used by
-  `generate_visual_statistics.py`.
-- `fit_cbg_model_parameters.py` fits one set of meal/insulin response
-  parameters per subject using all available days and saves them as JSON in
-  `Optimized CBG Model Parameters/`. It minimizes pooled post-meal CGM
-  residuals with bounded nonlinear least squares:
+- `patient_data.py` provides `load_patient_data(data_dir, patient)`. It parses
+  timestamps, cleans CGM, collapses duplicate timestamps, adds a day-level
+  `date` column, and derives the insulin columns the model needs:
+    * Basal rates above 15 U/h are DISCARDED, not clipped. Subjects 1 and 16
+      contain values up to 1917 U/h with a clean break (ordinary rates stop
+      near 6). Left in, one such row becomes ~160 units in five minutes.
+    * Basal is carried forward as a step function for at most 60 minutes.
+      It is recorded on only 58-67% of rows, in bursts with runs of thousands
+      of blanks, so beyond that the rate is treated as unknown rather than
+      assumed to continue.
+    * `basal_units_delivered` uses the ACTUAL gap to the next reading, capped
+      at 30 minutes, not a hard-coded five.
+    * `basal_reference_units` is a half-hourly time-of-day median profile, so
+      the model sees the deviation from usual delivery.
+    * `bolus_is_automatic` flags AID boluses (`BolusType` "Automatic...").
+- `cbg_model_analysis.py` holds the response model: the kernels, window
+  extraction, the single forward prediction, and IOB.
+- `cbg_parameter_fitting.py` fits it. `visualization_plots.py` draws it.
 
-      python fit_cbg_model_parameters.py
+The response model
+------------------
+For a trajectory anchored at t0 with glucose G(t0):
 
-  Run a single subject with `--patient 6`. The generated
-  `fit_summary.json` reports the number of meal trajectories and pooled RMSE.
-  Subject 23 has no recorded carbohydrate events, so its saved record is
-  explicitly marked as having insufficient meal data rather than inventing a
-  fit.
-- `generate_cbg_model_analysis.py` loads the saved parameters automatically:
+    G(t) = G(t0)
+         + carb_sensitivity         * SUM carbs_j * [A_c(t-tc_j) - A_c(t0-tc_j)]
+         - insulin_sensitivity      * SUM units_k * [A_i(t-ti_k) - A_i(t0-ti_k)]
+         - insulin_sensitivity_auto * (the same, for closed-loop insulin)
 
-      python generate_cbg_model_analysis.py --patient 6 --date 09-12-2023
+A_c and A_i are CUMULATIVE response fractions rising from 0 to 1: the share
+of a dose that has acted by time t. A_c is the normalised integral of the gut
+absorption rate of Hovorka et al. (2004, Physiol. Meas. 25:905-920),
+U_G(t) = D_G*A_G*t*exp(-t/t_max,G)/t_max,G^2, an Erlang-2 density peaking at
+t_max,G (reported there as 40 min, with bioavailability A_G = 0.8). Insulin
+gets a third compartment for the subcutaneous absorption-then-action lag.
 
-  Use `--use-default-parameters` only to render the illustrative, unfitted
-  model, or `--parameters-dir` to select a non-default parameter store.
+This replaced a model in which BOTH effects were transient bumps returning to
+zero. That version asserted, by construction, that glucose returns to its
+pre-meal value after four hours regardless of what was eaten or injected --
+so it could not represent whether a meal was over- or under-covered, which is
+the quantity the whole analysis exists to measure. Against a flat line at the
+meal-time glucose it scored -2.5% for subject 1 and -74.5% for subject 16,
+i.e. worse than predicting no change at all, while recording "success".
+
+Separating carbohydrate from insulin
+------------------------------------
+This is the hard part, and it is a data problem, not an optimiser problem.
+Meals are bolused in proportion to their size, so corr(carbs, meal bolus)
+runs 0.47-0.94 across these subjects and the two effects lie on a nearly
+degenerate ridge. Four things work against it:
+
+1. Correction windows. A user bolus with no carbohydrate near it informs
+   insulin sensitivity alone. The previous fitter ignored these entirely.
+2. A carbohydrate-ratio prior. The rules of 500 and 1800 (ICR = 500/TDD,
+   ISF = 1800/TDD) make the implied rise per gram ISF/ICR = 3.6 mg/dL/g
+   whatever the total daily dose, so the subject's own carbohydrate ratio --
+   read off their meal boluses -- pins the RATIO of the gains even when the
+   data cannot. It enters as one extra row of the linear solve, acting on
+   exactly the degenerate direction. `--icr-prior-strength 0` disables it.
+   NOTE: with the prior on, the fitted gain ratio substantially reflects the
+   subject's existing pump setting rather than independent evidence.
+3. A separate gain for closed-loop insulin. AID delivers insulin BECAUSE
+   glucose is high (corr(CGM, basal) = +0.62 and +0.66 for subjects 6 and 21),
+   so a gain fitted to it is confounded by the controller's feedback. Keeping
+   it separate holds that out of `insulin_sensitivity`.
+4. Modelling EVERY carbohydrate entry inside the window. The old fitter
+   counted a later meal's bolus but not its carbohydrate, biasing against
+   insulin; 22-88% of windows contain a second meal.
+
+Fitting
+-------
+The model is linear in its gains and nonlinear in only two shape parameters,
+so the fitter uses variable projection: for each candidate shape the gains
+follow from a small bounded linear solve, and the nonlinear search runs in
+two dimensions instead of seven. Five parameters are fitted, down from seven,
+and the two that were redundant are gone -- a bolus delay and an insulin peak
+both merely shift action later and only their sum is identified, so
+`insulin_peak_minutes` now carries the whole lag.
+
+      python3 fit_cbg_model_parameters.py
+      python3 fit_cbg_model_parameters.py --patient 6
+
+Every record reports identifiability alongside error: which parameters sit at
+a bound, the design condition number, the correlation between the carbohydrate
+and insulin estimates, gain standard errors, how many correction windows
+existed, and -- most importantly -- RMSE against the flat-line baseline and on
+HELD-OUT DAYS (every 4th by default). A pooled in-sample RMSE over tens of
+thousands of correlated points is not on its own evidence that a model works.
+`insulin_sensitivity_auto` is reported beside `insulin_sensitivity`: they are
+the same drug estimated from independent evidence, so agreement corroborates
+the decomposition.
+
+Subject 23 has no recorded carbohydrate events; its record is marked
+"partially_identified" with carb_sensitivity listed under
+`unidentified_parameters`, rather than inventing a fit.
+
+Code that re-solves gains or rebuilds a design matrix should load a fit with
+`cbg_parameter_fitting.load_fit_record()`, not `load_optimized_parameters()`.
+The latter returns the parameters alone, and the parameters alone are not
+enough: gains fitted with the reversion term OFF are not valid in a design
+that has it on, because the reversion column is strong enough to absorb an
+entire post-meal excursion and drive both sensitivities to zero. The window
+selection matters for the same reason. `load_fit_record` returns the
+parameters together with `use_reversion`, `selection`, `icr_prior_strength`,
+`fit_status` and `unidentified_parameters`, plus an `is_usable` flag.
+
+Interpretation and limits
+-------------------------
+- An optional `--use-reversion` term lets glucose drift back toward the
+  subject's usual level. It buys roughly 10 points of out-of-sample skill but
+  drives `insulin_sensitivity_auto` to zero and roughly halves both
+  sensitivities: a regression-to-the-mean device out-predicts the recorded
+  insulin and takes over its job. It is OFF by default because these
+  parameters exist to be interpreted. Turn it on when prediction is the goal.
+- Fitted sensitivities come out roughly 2-3x below what the rules of 500 and
+  1800 predict. That is expected rather than wrong: in closed-loop data the
+  controller damps excursions continuously, so what is measured is the
+  attenuated closed-loop response, not the open-loop physiological one.
+- Extended/dual-wave boluses (~100 rows dataset-wide) are treated as
+  immediate.
+
+      python3 generate_cbg_model_analysis.py --patient 6 --date 09-12-2023
+
+  `--use-default-parameters` renders the unfitted illustrative model;
+  `--parameters-dir` selects another store; `--insulin-peak-minutes`
+  overrides the action peak for one plot.
+
+      python3 test_cbg_model.py
+
+  Tests the kernel identities, the forward model, window extraction, the
+  loader's cleaning, and recovery of known parameters from synthetic data.
+  Tests needing the gitignored CSVs skip themselves.
 
 The CBG response overlay is intended for retrospective visual comparison with
 CGM records, not insulin dosing or clinical decision-making.
