@@ -69,6 +69,12 @@ reversion term is enabled) and three set its *gains* (the sensitivities).
 The model is linear in the gains, which :mod:`cbg_parameter_fitting` exploits
 to fit them in closed form rather than by search.
 
+The shapes are **hyperparameters**: they are set from clamp and tracer
+studies and held fixed, because they are properties of a meal and a delivery
+occasion rather than of a subject, and because fitting them drove a quarter
+of the cohort onto the search bounds.  ``CARB_PEAK_PRESETS`` and
+``INSULIN_PEAK_PRESETS`` carry the literature values and their sources.
+
 Closed-loop insulin (AID basal and automatic boluses) is carried in its own
 column with its own gain.  It is delivered *because* glucose is high, so a
 gain fitted against it is confounded by that feedback; keeping it separate
@@ -101,6 +107,100 @@ ACTION_HORIZON_MINUTES = 600.0
 # cumulative curve has a closed form and needs no special functions.
 CARB_RESPONSE_ORDER = 2
 INSULIN_RESPONSE_ORDER = 3
+
+# --------------------------------------------------------------------------
+# Response shapes as hyperparameters
+# --------------------------------------------------------------------------
+# ``food_peak_minutes`` and ``insulin_peak_minutes`` are *hyperparameters*:
+# they are set from the pharmacological literature and held fixed, not fitted
+# to the CGM record.  Two reasons, one structural and one empirical.
+#
+# Structurally, both are properties of an *occasion* rather than of a subject.
+# The carbohydrate peak depends on what was eaten -- glycemic index, fat,
+# protein, fibre, liquid against solid -- and on how fast the stomach emptied
+# that day.  The insulin peak depends on the formulation, the infusion site
+# and its age, the dose size and local blood flow.  The fitter sees one value
+# per subject pooled over every window, so the quantity it would estimate is
+# an average over a distribution the data cannot resolve.
+#
+# Empirically, fitting them did not produce physiology.  Across the 25
+# subjects the search pinned ``food_peak_minutes`` at its 15-minute floor for
+# five of them and pushed it to 174 minutes for another, while
+# ``insulin_peak_minutes`` ran from 53 to 263 minutes.  Those extremes are the
+# optimiser absorbing unexplained residual along the carbohydrate--insulin
+# ridge, not a measurement of gut or subcutaneous kinetics.
+#
+# The values below are population means from euglycemic clamp and tracer
+# studies.  See ``doc/analysis_chain.tex``, "What the response shapes depend
+# on", for the derivation and the caveats.
+#
+# Carbohydrate: the peak of the gut glucose *appearance rate*.
+#   fast   Liquid or high-glycemic-index carbohydrate with little fat or
+#          protein -- juice, glucose tablets, white bread.  Louie et al.
+#          (2012, Nutrients 5:1-9) measured peak blood glucose 16.9 min
+#          earlier after a high-GI than a low-GI breakfast (43 vs 60 min).
+#   mixed  Hovorka et al. (2004) t_max,G = 40 min, fitted to mixed meals.
+#          The default.
+#   slow   Low-GI, or a meal carrying substantial fat or protein.  Smart et
+#          al. (2013, Diabetes Care 36:3897) found fat and protein raise
+#          glucose additively from 3 to 5 h after the meal; Bell et al.
+#          (2015, Diabetes Care 38:1008) report glucose sometimes *lower* in
+#          the first 2-3 h after a fatty meal, from delayed gastric emptying.
+CARB_PEAK_PRESETS: dict[str, float] = {
+    "fast": 25.0,
+    "mixed": 40.0,
+    "slow": 70.0,
+}
+
+# Insulin: the peak of the glucose-lowering *action rate*, measured from
+# delivery, which is what a clamp reports as t(GIR_max) -- not the peak serum
+# concentration, which comes roughly 50 min earlier.
+#   rapid        Lispro, aspart, glulisine.  Mudaliar et al. (1999, Diabetes
+#                Care 22:1501-6) measured t(GIR_max) for aspart at 94 min
+#                (abdomen), 111 (deltoid) and 145 (thigh); Cengiz et al.
+#                (2010, Diabetes Care 33:1009-11) report 116 +/- 8 min for
+#                lispro.  Pump infusion sets sit on the abdomen, so the
+#                default takes the lower end of that spread.  The default.
+#   ultra_rapid  Faster aspart, ultra-rapid lispro.  Clamp studies put these
+#                roughly 5-10 min ahead of the rapid analogues, not an hour:
+#                Pieber et al. (2019, Diabetes Obes Metab 21:2068) measured
+#                onset 8.9 min earlier and early t(50% GIR_max) 11.8 min
+#                shorter than aspart.
+#   regular      Regular human insulin.  Mudaliar et al. measured t(GIR_max)
+#                at 173-193 min across the three sites.
+INSULIN_PEAK_PRESETS: dict[str, float] = {
+    "ultra_rapid": 90.0,
+    "rapid": 100.0,
+    "regular": 185.0,
+}
+
+DEFAULT_CARB_PEAK_PRESET = "mixed"
+DEFAULT_INSULIN_PEAK_PRESET = "rapid"
+
+
+def resolve_peak_minutes(value: str | float, presets: dict[str, float]) -> float:
+    """Turn a preset name or an explicit minute count into minutes.
+
+    Lets a caller write ``"slow"`` or ``70`` and mean the same thing, so the
+    CLI and the library agree on what a shape setting is.
+    """
+    if isinstance(value, str):
+        key = value.strip().lower().replace("-", "_")
+        if key in presets:
+            return float(presets[key])
+        try:
+            minutes = float(key)
+        except ValueError:
+            raise ValueError(
+                f"{value!r} is neither a preset ({', '.join(sorted(presets))}) "
+                "nor a number of minutes"
+            ) from None
+    else:
+        minutes = float(value)
+    if not minutes > 0:
+        raise ValueError("a peak time must be positive")
+    return minutes
+
 
 # Column names the model expects, produced by ``patient_data.load_patient_data``.
 TIME = "EventDateTime"
@@ -135,18 +235,23 @@ class GlucoseResponseParameters:
 
     The peak times locate the maximum of each response *rate*; the cumulative
     curves they generate have no hard end, so the previous ``*_duration``
-    parameters and their ``duration > peak`` constraint are gone.
+    parameters and their ``duration > peak`` constraint are gone.  They are
+    **hyperparameters**, defaulted from ``CARB_PEAK_PRESETS`` and
+    ``INSULIN_PEAK_PRESETS`` and held fixed while the gains are fitted; see
+    the comment on those tables for why, and for the clamp and tracer studies
+    the numbers come from.
     """
 
-    # 3.6 mg/dL per gram is the rules-of-500-and-1800 ratio; 40 minutes is
-    # Hovorka's t_max,G; 75 minutes is a conventional rapid-analogue action
-    # peak.  These are starting values and sanity anchors, not constraints.
+    # 3.6 mg/dL per gram is the rules-of-500-and-1800 ratio, and 45 mg/dL/U a
+    # mid-range ISF: both are starting values for the gains, which ARE fitted.
+    # The two peak times are not fitted by default -- they are the model's
+    # hyperparameters, taken from the literature presets above.
     carb_sensitivity: float = 3.6
     insulin_sensitivity: float = 45.0
     insulin_sensitivity_auto: float = 45.0
     reversion_fraction: float = 0.3
-    food_peak_minutes: float = 40.0
-    insulin_peak_minutes: float = 85.0
+    food_peak_minutes: float = CARB_PEAK_PRESETS[DEFAULT_CARB_PEAK_PRESET]
+    insulin_peak_minutes: float = INSULIN_PEAK_PRESETS[DEFAULT_INSULIN_PEAK_PRESET]
     # Not fitted: redundant with insulin_peak_minutes, which measures the lag
     # from delivery.  Retained at zero so the IOB curve and figures keep an
     # explicit, inspectable delay knob.
@@ -164,7 +269,13 @@ class GlucoseResponseParameters:
         delay ceiling from 60 to 120 minutes moved the split around while the
         total peak stayed at 108-164 minutes.  ``insulin_peak_minutes`` now
         carries the whole lag, measured from delivery, and the delay field is
-        kept at zero for the IOB and plotting paths.
+        kept at zero for the IOB and plotting paths.  Measuring the peak from
+        delivery is also what makes it comparable to a clamp's t(GIR_max),
+        which is how the literature value is set.
+
+        This vector is still the fitter's search space when it is asked to
+        fit the shapes, but by default it is held at its hyperparameter
+        values and only the gains are solved.
         """
         return np.array(
             [

@@ -1,0 +1,239 @@
+{
+ "n_subjects": 24,
+ "excluded": [
+  23
+ ],
+ "carb_peaks": [
+  15.0,
+  20.0,
+  25.0,
+  30.0,
+  35.0,
+  40.0,
+  45.0,
+  50.0,
+  55.0,
+  60.0,
+  65.0,
+  70.0,
+  75.0,
+  80.0,
+  85.0,
+  90.0,
+  95.0,
+  100.0
+ ],
+ "insulin_peaks": [
+  50.0,
+  60.0,
+  70.0,
+  80.0,
+  90.0,
+  100.0,
+  110.0,
+  120.0,
+  130.0,
+  140.0,
+  150.0,
+  160.0,
+  170.0,
+  180.0,
+  190.0,
+  200.0
+ ],
+ "literature_point": [
+  40.0,
+  100.0
+ ],
+ "cohort_best_point": [
+  20.0,
+  110.0
+ ],
+ "cohort_skill_at_literature": 0.09540376747801016,
+ "cohort_skill_at_best": 0.10175780411943525,
+ "cohort_skill_cost_of_literature_point": 0.006354036641425087,
+ "per_subject_best_carb_peak_median": 25.0,
+ "per_subject_best_carb_peak_range": [
+  15.0,
+  100.0
+ ],
+ "per_subject_best_insulin_peak_median": 105.0,
+ "per_subject_best_insulin_peak_range": [
+  60.0,
+  200.0
+ ],
+ "per_subject_skill_gap_median": 0.03759802803164475,
+ "per_subject_skill_gap_max": 0.16533874912704238,
+ "carb_gain_spread_over_25_70_min": 1.7533253606657664,
+ "insulin_gain_spread_over_90_145_min": 1.643611639934914,
+ "per_subject": [
+  {
+   "patient": 1,
+   "best_carb_peak": 20.0,
+   "best_insulin_peak": 100.0,
+   "best_skill": 0.20407789735204906,
+   "skill_at_literature": 0.1882756762893919
+  },
+  {
+   "patient": 2,
+   "best_carb_peak": 30.0,
+   "best_insulin_peak": 80.0,
+   "best_skill": 0.2254093246994875,
+   "skill_at_literature": 0.21511190152691662
+  },
+  {
+   "patient": 3,
+   "best_carb_peak": 25.0,
+   "best_insulin_peak": 120.0,
+   "best_skill": 0.15712279424728615,
+   "skill_at_literature": 0.12473490319688185
+  },
+  {
+   "patient": 4,
+   "best_carb_peak": 15.0,
+   "best_insulin_peak": 200.0,
+   "best_skill": 0.15004121394693315,
+   "skill_at_literature": 0.01646955892702706
+  },
+  {
+   "patient": 5,
+   "best_carb_peak": 15.0,
+   "best_insulin_peak": 100.0,
+   "best_skill": 0.20110391414772066,
+   "skill_at_literature": 0.18267480581874163
+  },
+  {
+   "patient": 6,
+   "best_carb_peak": 35.0,
+   "best_insulin_peak": 110.0,
+   "best_skill": 0.11974758813354125,
+   "skill_at_literature": 0.1140465139875868
+  },
+  {
+   "patient": 7,
+   "best_carb_peak": 15.0,
+   "best_insulin_peak": 70.0,
+   "best_skill": 0.06674850285946754,
+   "skill_at_literature": 0.055106492718293154
+  },
+  {
+   "patient": 8,
+   "best_carb_peak": 45.0,
+   "best_insulin_peak": 70.0,
+   "best_skill": 0.09247863358563124,
+   "skill_at_literature": 0.04685612414241824
+  },
+  {
+   "patient": 9,
+   "best_carb_peak": 40.0,
+   "best_insulin_peak": 200.0,
+   "best_skill": 0.258680375395423,
+   "skill_at_literature": 0.15940011228202544
+  },
+  {
+   "patient": 10,
+   "best_carb_peak": 15.0,
+   "best_insulin_peak": 190.0,
+   "best_skill": 0.26715976649524464,
+   "skill_at_literature": 0.18882834064557208
+  },
+  {
+   "patient": 11,
+   "best_carb_peak": 15.0,
+   "best_insulin_peak": 100.0,
+   "best_skill": 0.1608782043163508,
+   "skill_at_literature": 0.10804474763538352
+  },
+  {
+   "patient": 12,
+   "best_carb_peak": 15.0,
+   "best_insulin_peak": 150.0,
+   "best_skill": 0.05846717363656673,
+   "skill_at_literature": -0.029094356129534038
+  },
+  {
+   "patient": 13,
+   "best_carb_peak": 25.0,
+   "best_insulin_peak": 80.0,
+   "best_skill": 0.08855746486023475,
+   "skill_at_literature": 0.0827627873206368
+  },
+  {
+   "patient": 14,
+   "best_carb_peak": 15.0,
+   "best_insulin_peak": 90.0,
+   "best_skill": 0.07778014934434196,
+   "skill_at_literature": 0.056458424040034316
+  },
+  {
+   "patient": 15,
+   "best_carb_peak": 100.0,
+   "best_insulin_peak": 200.0,
+   "best_skill": 0.09978762347661418,
+   "skill_at_literature": 0.06357431573184291
+  },
+  {
+   "patient": 16,
+   "best_carb_peak": 15.0,
+   "best_insulin_peak": 200.0,
+   "best_skill": 0.07109173725817297,
+   "skill_at_literature": -0.09424701186886941
+  },
+  {
+   "patient": 17,
+   "best_carb_peak": 30.0,
+   "best_insulin_peak": 60.0,
+   "best_skill": 0.058655652874011754,
+   "skill_at_literature": 0.01967290455549353
+  },
+  {
+   "patient": 18,
+   "best_carb_peak": 80.0,
+   "best_insulin_peak": 130.0,
+   "best_skill": 0.15963761212221617,
+   "skill_at_literature": 0.06833604458590625
+  },
+  {
+   "patient": 19,
+   "best_carb_peak": 50.0,
+   "best_insulin_peak": 100.0,
+   "best_skill": 0.22736356247609735,
+   "skill_at_literature": 0.21864768906716248
+  },
+  {
+   "patient": 20,
+   "best_carb_peak": 45.0,
+   "best_insulin_peak": 70.0,
+   "best_skill": 0.16842993984897003,
+   "skill_at_literature": 0.14573280063568805
+  },
+  {
+   "patient": 21,
+   "best_carb_peak": 25.0,
+   "best_insulin_peak": 110.0,
+   "best_skill": 0.16642908876122564,
+   "skill_at_literature": 0.1520207673197792
+  },
+  {
+   "patient": 22,
+   "best_carb_peak": 15.0,
+   "best_insulin_peak": 180.0,
+   "best_skill": 0.07028756399628955,
+   "skill_at_literature": -0.03916420946569388
+  },
+  {
+   "patient": 24,
+   "best_carb_peak": 35.0,
+   "best_insulin_peak": 60.0,
+   "best_skill": 0.1699326154067925,
+   "skill_at_literature": 0.12430304849159468
+  },
+  {
+   "patient": 25,
+   "best_carb_peak": 20.0,
+   "best_insulin_peak": 150.0,
+   "best_skill": 0.056175733648845094,
+   "skill_at_literature": 0.006691219883342314
+  }
+ ]
+}

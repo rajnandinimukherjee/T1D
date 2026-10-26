@@ -2,7 +2,7 @@
   "disclaimer": "Retrospective description of recorded data. Not validated against any clinical outcome, not compared against a reference basal test, and derived from a model whose carbohydrate and insulin gains are weakly identified and partly set by a prior. Must not be entered into an insulin pump and must not be used to calculate an insulin dose.",
   "hourly": null,
   "patient": 16,
-  "reason": "held-out skill against a flat line is -0.089, below the required 0.000: the subject-level model does not generalise, so an hour-of-day refinement of it would not either",
+  "reason": "held-out skill against a flat line is -0.094, below the required 0.000: the subject-level model does not generalise, so an hour-of-day refinement of it would not either",
   "schema_version": 1,
   "status": "refused"
 }

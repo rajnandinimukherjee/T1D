@@ -11,20 +11,27 @@ Run from the repository root, after the 25-subject fit:
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FIGURES = ROOT / "doc" / "figures"
 STORE = ROOT / "Optimized CBG Model Parameters"
-REQUIRED_SCHEMA = 2
+sys.path.insert(0, str(ROOT))
+
+from cbg_parameter_fitting import FIT_SCHEMA_VERSION  # noqa: E402
+
+# Imported rather than restated, so the check cannot drift from the writer.
+REQUIRED_SCHEMA = FIT_SCHEMA_VERSION
 
 
 def subject_record(patient: int) -> dict | None:
     """Per-subject JSON from the tracked parameter store.
 
     A record at the wrong schema version is treated as absent rather than
-    read: the fields this table needs were added in schema 2, and a silent
-    partial read is worse than a dash.
+    read: the fields this table needs were added in schema 2 and their
+    meaning changed in schema 3, and a silent partial read is worse than a
+    dash.
     """
     path = STORE / f"Subject {patient}.json"
     if not path.is_file():
@@ -52,6 +59,18 @@ def main() -> None:
     summary = json.loads((STORE / "fit_summary.json").read_text())
     lines: list[str] = []
     missing_detail: list[int] = []
+
+    # Read off the run that produced the store rather than hard-coded, so the
+    # caption cannot claim shapes the table's gains were not fitted under.
+    shapes = (summary.get("settings") or {}).get("response_shapes") or {}
+    carb_peak = f"{shapes.get('food_peak_minutes', float('nan')):.0f}"
+    insulin_peak = f"{shapes.get('insulin_peak_minutes', float('nan')):.0f}"
+    if shapes.get("source") != "literature":
+        raise SystemExit(
+            "the store was produced with --fit-shapes, so the peak times vary "
+            "by subject and the caption this script writes would be wrong; "
+            "re-run fit_cbg_model_parameters.py without it."
+        )
 
     for entry in summary["subjects"]:
         patient = entry["patient"]
@@ -109,8 +128,9 @@ def main() -> None:
                     gain("carb_sensitivity"),
                     gain("insulin_sensitivity"),
                     gain("insulin_sensitivity_auto"),
-                    fmt(parameters.get("food_peak_minutes"), 0),
-                    fmt(parameters.get("insulin_peak_minutes"), 0),
+                    # The two peak times are hyperparameters and identical for
+                    # every subject, so a per-subject column would be 25 copies
+                    # of one number. They are stated once in the caption.
                     fmt(None if in_sample is None else in_sample * 100, 1),
                     fmt(None if held_out is None else held_out * 100, 1),
                     fmt(identifiability.get("design_condition_number"), 1),
@@ -131,7 +151,10 @@ def main() -> None:
 their standard errors, so a tightly and a loosely determined value do not look
 alike. $\kappa$ is carbohydrate sensitivity (mg/dL per g), $\sigma$ and
 $\sigma_{{\mathrm{{a}}}}$ the user and closed-loop insulin sensitivities
-(mg/dL per U), $p_c$ and $p_i$ the fitted peak times (minutes). Skill is the
+(mg/dL per U). The response peak times are hyperparameters rather than fitted
+values and are the same for every subject --- $p_c = {carb_peak}$ and
+$p_i = {insulin_peak}$ minutes (Section~\ref{{sec:shapes}}) --- so they get no
+column here. Skill is the
 percentage reduction in RMSE against the flat-line baseline. ``Cond'' is the
 design condition number and $r_{{\kappa\sigma}}$ the correlation between the two
 gain estimates --- both measure how separable the effects were for that
@@ -142,14 +165,14 @@ data determined. $^{{\ddagger}}$ marks a \emph{{sign reversal}} --- a gain clipp
 at zero whose unconstrained estimate is negative, meaning the data contradict
 the model's sign convention for that subject (Section~\ref{{sec:ident}}).}}
 \label{{tab:parameters}}
-\begin{{tabular}}{{@{{}}r rr ccc rr rr rr r@{{}}}}
+\begin{{tabular}}{{@{{}}r rr ccc rr rr r@{{}}}}
 \toprule
  & \multicolumn{{2}}{{c}}{{windows}} & \multicolumn{{3}}{{c}}{{gains $\pm$ s.e.}}
- & \multicolumn{{2}}{{c}}{{peaks}} & \multicolumn{{2}}{{c}}{{skill (\%)}}
+ & \multicolumn{{2}}{{c}}{{skill (\%)}}
  & \multicolumn{{2}}{{c}}{{identifiability}} & \\
-\cmidrule(lr){{2-3}}\cmidrule(lr){{4-6}}\cmidrule(lr){{7-8}}\cmidrule(lr){{9-10}}\cmidrule(lr){{11-12}}
+\cmidrule(lr){{2-3}}\cmidrule(lr){{4-6}}\cmidrule(lr){{7-8}}\cmidrule(lr){{9-10}}
 subj & meal & corr & $\kappa$ & $\sigma$ & $\sigma_{{\mathrm{{a}}}}$
- & $p_c$ & $p_i$ & in & held & cond & $r_{{\kappa\sigma}}$ & bnd \\
+ & in & held & cond & $r_{{\kappa\sigma}}$ & bnd \\
 \midrule
 {body}
 \bottomrule

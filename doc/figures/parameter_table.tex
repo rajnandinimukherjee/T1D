@@ -7,7 +7,10 @@
 their standard errors, so a tightly and a loosely determined value do not look
 alike. $\kappa$ is carbohydrate sensitivity (mg/dL per g), $\sigma$ and
 $\sigma_{\mathrm{a}}$ the user and closed-loop insulin sensitivities
-(mg/dL per U), $p_c$ and $p_i$ the fitted peak times (minutes). Skill is the
+(mg/dL per U). The response peak times are hyperparameters rather than fitted
+values and are the same for every subject --- $p_c = 40$ and
+$p_i = 100$ minutes (Section~\ref{sec:shapes}) --- so they get no
+column here. Skill is the
 percentage reduction in RMSE against the flat-line baseline. ``Cond'' is the
 design condition number and $r_{\kappa\sigma}$ the correlation between the two
 gain estimates --- both measure how separable the effects were for that
@@ -18,40 +21,40 @@ data determined. $^{\ddagger}$ marks a \emph{sign reversal} --- a gain clipped
 at zero whose unconstrained estimate is negative, meaning the data contradict
 the model's sign convention for that subject (Section~\ref{sec:ident}).}
 \label{tab:parameters}
-\begin{tabular}{@{}r rr ccc rr rr rr r@{}}
+\begin{tabular}{@{}r rr ccc rr rr r@{}}
 \toprule
  & \multicolumn{2}{c}{windows} & \multicolumn{3}{c}{gains $\pm$ s.e.}
- & \multicolumn{2}{c}{peaks} & \multicolumn{2}{c}{skill (\%)}
+ & \multicolumn{2}{c}{skill (\%)}
  & \multicolumn{2}{c}{identifiability} & \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
 subj & meal & corr & $\kappa$ & $\sigma$ & $\sigma_{\mathrm{a}}$
- & $p_c$ & $p_i$ & in & held & cond & $r_{\kappa\sigma}$ & bnd \\
+ & in & held & cond & $r_{\kappa\sigma}$ & bnd \\
 \midrule
-1 & 211 & 70 & 0.71\,\tiny$\pm$0.01 & 1.71\,\tiny$\pm$0.02 & 6.54\,\tiny$\pm$0.22 & 24 & 105 & 19.0 & 20.3 & 28.5 & 0.67 & 0 \\
-2 & 159 & 0 & 2.77\,\tiny$\pm$0.05 & 27.69\,\tiny$\pm$0.54 & 44.24\,\tiny$\pm$2.25 & 38 & 94 & 18.8 & 21.7 & 122.0 & 0.90 & 0 \\
-3 & 144 & 32 & 1.08\,\tiny$\pm$0.03 & 3.05\,\tiny$\pm$0.09 & 6.98\,\tiny$\pm$0.39 & 31 & 119 & 11.5 & 14.6 & 29.0 & 0.85 & 0 \\
-4 & 131 & 3 & 3.43\,\tiny$\pm$0.07 & 37.66\,\tiny$\pm$1.33 & 9.62\,\tiny$\pm$2.20 & 15 & 119 & 15.7 & 10.0 & 69.2 & 0.66 & 0 \\
-5 & 165 & 35 & 1.23\,\tiny$\pm$0.04 & 9.84\,\tiny$\pm$0.31 & 26.08\,\tiny$\pm$0.54 & 42 & 89 & 21.7 & 16.4 & 37.5 & 0.88 & 0 \\
-6 & 138 & 4 & 1.82\,\tiny$\pm$0.04 & 16.34\,\tiny$\pm$0.50 & 24.37\,\tiny$\pm$3.91 & 31 & 113 & 14.2 & 11.9 & 251.3 & 0.91 & 0 \\
-7 & 422 & 5 & 1.64\,\tiny$\pm$0.03 & 16.06\,\tiny$\pm$0.35 & 27.71\,\tiny$\pm$1.42 & 40 & 87 & 5.6 & 4.5 & 108.3 & 0.91 & 0 \\
-8 & 104 & 4 & 2.98\,\tiny$\pm$0.14 & 27.65\,\tiny$\pm$1.17 & 43.32\,\tiny$\pm$2.41 & 55 & 78 & 9.0 & 6.3 & 53.6 & 0.94 & 0 \\
-9 & 89 & 24 & 2.62\,\tiny$\pm$0.04 & 26.22\,\tiny$\pm$1.01 & 18.17\,\tiny$\pm$1.44 & 38 & 222 & 27.3 & 25.5 & 57.8 & 0.69 & 0 \\
-10$\dagger$ & 93 & 18 & 3.03\,\tiny$\pm$0.06 & 20.37\,\tiny$\pm$0.84 & 0.00\,\tiny$\pm$0.69$^{\ast}$ & 15 & 191 & 18.3 & 26.7 & 20.2 & 0.62 & 2 \\
-11 & 294 & 22 & 0.57\,\tiny$\pm$0.01 & 2.26\,\tiny$\pm$0.04 & 7.68\,\tiny$\pm$0.28 & 15 & 109 & 17.1 & 16.0 & 70.6 & 0.79 & 1 \\
-12 & 142 & 5 & 0.91\,\tiny$\pm$0.03 & 8.69\,\tiny$\pm$0.43 & 36.96\,\tiny$\pm$1.81 & 21 & 117 & 11.1 & 0.8 & 147.2 & 0.86 & 0 \\
-13 & 143 & 0 & 1.40\,\tiny$\pm$0.04 & 13.85\,\tiny$\pm$0.49 & 52.78\,\tiny$\pm$1.54 & 32 & 78 & 11.4 & 8.5 & 102.5 & 0.91 & 0 \\
-14 & 211 & 33 & 0.48\,\tiny$\pm$0.01 & 1.70\,\tiny$\pm$0.06 & 8.18\,\tiny$\pm$0.72 & 15 & 93 & 5.9 & 7.8 & 83.9 & 0.81 & 1 \\
-15$\dagger$ & 41 & 193 & 1.18\,\tiny$\pm$0.14 & 14.10\,\tiny$\pm$0.32 & 0.00\,\tiny$\pm$1.40$^{\ast}$ & 174 & 263 & 7.7 & 8.9 & 10.9 & 0.25 & 1 \\
-16 & 99 & 16 & 2.69\,\tiny$\pm$0.04 & 17.44\,\tiny$\pm$0.41 & 13.40\,\tiny$\pm$0.51 & 30 & 99 & 26.1 & -8.9 & 28.8 & 0.85 & 0 \\
-17 & 98 & 50 & 1.12\,\tiny$\pm$0.05 & 8.21\,\tiny$\pm$0.44 & 17.88\,\tiny$\pm$0.88 & 32 & 102 & 9.5 & -2.1 & 31.3 & 0.77 & 0 \\
-18 & 85 & 0 & 4.97\,\tiny$\pm$0.16 & 14.90\,\tiny$\pm$0.47 & 13.28\,\tiny$\pm$0.68 & 64 & 100 & 10.5 & 12.9 & 15.8 & 0.96 & 0 \\
-19 & 161 & 0 & 1.79\,\tiny$\pm$0.03 & 23.08\,\tiny$\pm$0.51 & 72.16\,\tiny$\pm$2.22 & 41 & 100 & 20.3 & 21.2 & 236.8 & 0.95 & 0 \\
-20 & 136 & 89 & 1.28\,\tiny$\pm$0.03 & 3.74\,\tiny$\pm$0.08 & 6.16\,\tiny$\pm$0.51 & 43 & 70 & 11.8 & 16.8 & 25.6 & 0.78 & 0 \\
-21 & 111 & 74 & 2.42\,\tiny$\pm$0.06 & 21.55\,\tiny$\pm$0.51 & 13.82\,\tiny$\pm$0.86 & 19 & 108 & 13.0 & 16.4 & 21.3 & 0.70 & 0 \\
-22 & 129 & 36 & 1.82\,\tiny$\pm$0.05 & 14.47\,\tiny$\pm$0.44 & 25.35\,\tiny$\pm$1.31 & 15 & 105 & 12.2 & 1.4 & 37.3 & 0.67 & 1 \\
-23$\dagger$ & 0 & 267 & -- & 0.00\,\tiny$\pm$0.28$^{\ddagger}$ & 78.07\,\tiny$\pm$2.37 & 80 & 85 & 4.5 & 2.9 & -- & -- & 2 \\
-24 & 137 & 47 & 1.27\,\tiny$\pm$0.03 & 7.62\,\tiny$\pm$0.13 & 18.44\,\tiny$\pm$1.06 & 36 & 53 & 17.5 & 17.1 & 64.8 & 0.78 & 0 \\
-25 & 154 & 17 & 1.46\,\tiny$\pm$0.02 & 21.27\,\tiny$\pm$0.50 & 23.08\,\tiny$\pm$1.38 & 22 & 128 & 18.6 & 4.9 & 92.6 & 0.69 & 0 \\
+1 & 211 & 70 & 0.73\,\tiny$\pm$0.01 & 1.74\,\tiny$\pm$0.03 & 5.58\,\tiny$\pm$0.22 & 17.9 & 18.8 & 24.6 & 0.70 & 0 \\
+2 & 159 & 0 & 2.69\,\tiny$\pm$0.05 & 26.95\,\tiny$\pm$0.53 & 44.88\,\tiny$\pm$2.30 & 18.7 & 21.5 & 122.3 & 0.90 & 0 \\
+3 & 144 & 32 & 1.17\,\tiny$\pm$0.03 & 3.28\,\tiny$\pm$0.10 & 6.09\,\tiny$\pm$0.37 & 10.1 & 12.5 & 25.2 & 0.89 & 0 \\
+4$\dagger$ & 131 & 3 & 4.86\,\tiny$\pm$0.13 & 53.29\,\tiny$\pm$1.74 & 0.00\,\tiny$\pm$2.26$^{\ddagger}$ & 9.0 & 1.6 & 53.3 & 0.83 & 1 \\
+5 & 165 & 35 & 1.06\,\tiny$\pm$0.03 & 8.47\,\tiny$\pm$0.32 & 29.76\,\tiny$\pm$0.58 & 21.3 & 18.3 & 40.3 & 0.87 & 0 \\
+6 & 138 & 4 & 2.44\,\tiny$\pm$0.05 & 21.94\,\tiny$\pm$0.59 & 21.95\,\tiny$\pm$3.85 & 13.4 & 11.4 & 224.9 & 0.94 & 0 \\
+7 & 422 & 5 & 1.52\,\tiny$\pm$0.03 & 14.89\,\tiny$\pm$0.35 & 31.40\,\tiny$\pm$1.48 & 5.5 & 5.5 & 113.3 & 0.89 & 0 \\
+8 & 104 & 4 & 1.65\,\tiny$\pm$0.10 & 15.62\,\tiny$\pm$1.11 & 60.56\,\tiny$\pm$2.65 & 6.6 & 4.7 & 67.3 & 0.91 & 0 \\
+9$\dagger$ & 89 & 24 & 3.30\,\tiny$\pm$0.07 & 32.92\,\tiny$\pm$0.97 & 0.00\,\tiny$\pm$1.45$^{\ddagger}$ & 17.8 & 15.9 & 51.0 & 0.88 & 1 \\
+10$\dagger$ & 93 & 18 & 4.87\,\tiny$\pm$0.11 & 32.71\,\tiny$\pm$0.90 & 0.00\,\tiny$\pm$0.61$^{\ddagger}$ & 14.5 & 18.9 & 16.2 & 0.85 & 1 \\
+11 & 294 & 22 & 0.55\,\tiny$\pm$0.01 & 2.20\,\tiny$\pm$0.04 & 4.53\,\tiny$\pm$0.30 & 10.5 & 10.8 & 54.0 & 0.85 & 0 \\
+12 & 142 & 5 & 1.43\,\tiny$\pm$0.04 & 13.67\,\tiny$\pm$0.53 & 33.06\,\tiny$\pm$1.82 & 9.9 & -2.9 & 122.6 & 0.93 & 0 \\
+13 & 143 & 0 & 1.41\,\tiny$\pm$0.04 & 13.94\,\tiny$\pm$0.54 & 56.51\,\tiny$\pm$1.69 & 10.4 & 8.3 & 102.5 & 0.90 & 0 \\
+14 & 211 & 33 & 0.47\,\tiny$\pm$0.02 & 1.68\,\tiny$\pm$0.07 & 7.44\,\tiny$\pm$0.74 & 3.9 & 5.6 & 66.8 & 0.85 & 0 \\
+15 & 41 & 193 & 0.57\,\tiny$\pm$0.04 & 6.90\,\tiny$\pm$0.20 & 11.42\,\tiny$\pm$1.18 & 5.6 & 6.4 & 32.8 & 0.36 & 0 \\
+16 & 99 & 16 & 3.17\,\tiny$\pm$0.05 & 20.55\,\tiny$\pm$0.44 & 11.57\,\tiny$\pm$0.51 & 25.5 & -9.4 & 26.9 & 0.87 & 0 \\
+17 & 98 & 50 & 1.22\,\tiny$\pm$0.06 & 8.92\,\tiny$\pm$0.46 & 16.33\,\tiny$\pm$0.87 & 9.5 & 2.0 & 29.1 & 0.79 & 0 \\
+18 & 85 & 0 & 2.38\,\tiny$\pm$0.11 & 7.14\,\tiny$\pm$0.41 & 15.65\,\tiny$\pm$0.70 & 7.3 & 6.8 & 19.9 & 0.94 & 0 \\
+19 & 161 & 0 & 1.73\,\tiny$\pm$0.03 & 22.27\,\tiny$\pm$0.51 & 72.44\,\tiny$\pm$2.23 & 20.3 & 21.9 & 239.7 & 0.95 & 0 \\
+20 & 136 & 89 & 1.19\,\tiny$\pm$0.03 & 3.47\,\tiny$\pm$0.08 & 8.00\,\tiny$\pm$0.59 & 10.6 & 14.6 & 29.2 & 0.72 & 0 \\
+21 & 111 & 74 & 2.37\,\tiny$\pm$0.08 & 21.13\,\tiny$\pm$0.54 & 12.20\,\tiny$\pm$0.87 & 11.0 & 15.2 & 17.3 & 0.75 & 0 \\
+22 & 129 & 36 & 1.82\,\tiny$\pm$0.07 & 14.34\,\tiny$\pm$0.47 & 26.17\,\tiny$\pm$1.36 & 9.3 & -3.9 & 27.7 & 0.72 & 0 \\
+23$\dagger$ & 0 & 267 & -- & 0.00\,\tiny$\pm$0.30$^{\ddagger}$ & 80.18\,\tiny$\pm$2.54 & 4.3 & 2.4 & -- & -- & 2 \\
+24 & 137 & 47 & 1.12\,\tiny$\pm$0.03 & 6.73\,\tiny$\pm$0.14 & 25.45\,\tiny$\pm$1.11 & 14.0 & 12.4 & 62.4 & 0.69 & 0 \\
+25 & 154 & 17 & 1.71\,\tiny$\pm$0.03 & 24.89\,\tiny$\pm$0.53 & 8.25\,\tiny$\pm$1.29 & 15.0 & 0.7 & 70.4 & 0.79 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}

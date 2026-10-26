@@ -109,15 +109,75 @@ degenerate ridge. Four things work against it:
    counted a later meal's bolus but not its carbohydrate, biasing against
    insulin; 22-88% of windows contain a second meal.
 
+The two response shapes are HYPERPARAMETERS
+------------------------------------------
+`food_peak_minutes` and `insulin_peak_minutes` are set from the literature and
+held fixed. They are NOT fitted. The reason is that neither is a property of a
+person:
+
+  * The carbohydrate peak is a property of a MEAL. Glycemic index moves it
+    (a high-GI breakfast peaks ~17 min earlier than a macronutrient-matched
+    low-GI one, Louie et al. 2012, Nutrients 5:1-9); fat and protein move it
+    much further and push the excess out to 3-5 h (Smart et al. 2013,
+    Diabetes Care 36:3897; Bell et al. 2015, Diabetes Care 38:1008).
+  * The insulin peak is a property of a DELIVERY OCCASION. Formulation sets
+    the band -- clamped t(GIR_max) is 94 min for aspart in the abdomen against
+    173 min for regular human insulin (Mudaliar et al. 1999, Diabetes Care
+    22:1501) -- but the SITE moved it almost as much, 94/111/145 min for the
+    same aspart in abdomen/deltoid/thigh. Lispro clamps at 116 +/- 8 min
+    (Cengiz et al. 2010, Diabetes Care 33:1009). The ultra-rapid formulations
+    are ~10 min earlier, not an hour (Pieber et al. 2019, DOM 21:2068).
+
+AZT1D records neither meal composition nor insulin brand, so there is nothing
+to condition either on. All 25 subjects are on AID pumps, which means a rapid
+analogue at (usually) an abdominal site -- enough to pick the band.
+
+      preset         minutes   basis
+      p_c  fast          25    liquid / high-GI, little fat
+           mixed         40    Hovorka t_max,G            <- default
+           slow          70    low-GI, or substantial fat/protein
+      p_i  ultra_rapid   90    faster aspart, ultra-rapid lispro
+           rapid        100    aspart/lispro, abdominal   <- default
+           regular      185    regular human insulin
+
+      python3 fit_cbg_model_parameters.py --carb-peak slow --insulin-peak 120
+
+Fitting them instead (`--fit-shapes`) was the previous behaviour and is not
+recommended. It did not return physiology: the carbohydrate peak came to rest
+exactly on its 15-minute floor for four of 25 subjects and was pushed to 174
+of a permitted 180 for another, while the insulin peak ranged 53-263 min.
+Those are two extra degrees of freedom absorbing residual along the
+carbohydrate/insulin ridge.
+
+The trade is explicit. Holding the shapes fixed costs about 3.6 points of
+median held-out skill (11.9% -> 8.3%), and moves the median gains by under 5%
+(1.55 -> 1.59 mg/dL/g, 14.7 -> 14.1 mg/dL/U). The two free parameters were
+buying prediction without changing the interpretation.
+
+IMPORTANT, and the honest version of the claim: fixing the shapes does NOT
+make the gains well determined. Over the plausible literature band alone the
+median carb sensitivity varies 1.75x (p_c from 25 to 70 min) and the median
+insulin sensitivity 1.64x (p_i from 90 to 145 min). What it buys is that the
+dependence is now VISIBLE and CHECKABLE instead of hidden inside a fitted
+number that looked like a measurement. Run
+
+      python3 doc/scripts/shape_sensitivity_check.py
+
+to sweep both and see it. The cohort-best point (20, 110 min) beats the
+literature point (40, 100) by only 0.6 points of median held-out skill, which
+is how flat the surface the old search was climbing actually is.
+
 Fitting
 -------
-The model is linear in its gains and nonlinear in only two shape parameters,
-so the fitter uses variable projection: for each candidate shape the gains
-follow from a small bounded linear solve, and the nonlinear search runs in
-two dimensions instead of seven. Five parameters are fitted, down from seven,
-and the two that were redundant are gone -- a bolus delay and an insulin peak
-both merely shift action later and only their sum is identified, so
-`insulin_peak_minutes` now carries the whole lag.
+With the shapes given, the model is linear in everything that remains, so the
+default fit is ONE bounded linear solve for three gains -- no nonlinear
+search, no local minima, nothing to converge. Variable projection is still
+there behind `--fit-shapes` (for each candidate shape the gains follow from
+the same linear solve, so the search runs in two dimensions instead of seven),
+but the shipped fit does not use it. A bolus delay and an insulin peak both
+merely shift action later and only their sum is identified, so
+`insulin_peak_minutes` carries the whole lag, measured from delivery -- which
+is also what makes it comparable to a clamp's t(GIR_max).
 
       python3 fit_cbg_model_parameters.py
       python3 fit_cbg_model_parameters.py --patient 6
@@ -227,8 +287,9 @@ Interpretation and limits
       python3 generate_cbg_model_analysis.py --patient 6 --date 09-12-2023
 
   `--use-default-parameters` renders the unfitted illustrative model;
-  `--parameters-dir` selects another store; `--insulin-peak-minutes`
-  overrides the action peak for one plot.
+  `--parameters-dir` selects another store; `--insulin-peak-minutes` and
+  `--carb-peak-minutes` override the two shape hyperparameters for one plot,
+  which asks a what-if question rather than contradicting the fit.
 
       python3 test_cbg_model.py
 
@@ -255,11 +316,12 @@ Each gain becomes a low-order Fourier series in the clock hour the dose was
 given. Because the model is linear in its gains, that expansion splits one
 design column into 2M+1 columns, each the original reweighted by a basis
 function, so the model stays linear and the closed-form gain solve carries
-over unchanged. The shapes stay at subject level: a 24-point profile on an
-absorption time constant is not identifiable here. How much diurnal
+over unchanged. The response shapes stay at their hyperparameter values: a
+24-point profile on an absorption time constant is not identifiable here. How
+much diurnal
 structure to keep is chosen by held-out skill, and the flat profile is
 always a candidate, so "this subject's data do not support a time-varying
-setting" is a reachable answer -- subjects 7, 18 and 20 reach it.
+setting" is a reachable answer -- subjects 7 and 24 reach it.
 
 The carbohydrate-ratio prior acts only on the constant term of each series.
 Since every harmonic integrates to zero over a day, that pins the daily
@@ -278,7 +340,7 @@ what a clinical basal test would measure.
 
 Gating is per setting rather than per subject. The correction factor is the
 reciprocal of ISF, so it is withheld whenever the fitted ISF leaves
-[10,150] mg/dL/U -- 8 of the 22 derived subjects -- while their ICR is still
+[10,150] mg/dL/U -- 10 of the 21 derived subjects -- while their ICR is still
 emitted, because the ICR is a RATIO of the two gains and survives a collapse
 that neither gain survives alone. An ISF of 1.7 would imply 53 units to
 correct a glucose of 200.
@@ -286,14 +348,15 @@ correct a glucose of 200.
 A refusal is a deliberate result, not a gap. A subject that cannot be
 derived gets a record of {"status": "refused", "reason": ...} rather than no
 file, because which subjects were refused, and why, is itself a finding.
-Three subjects are refused, for two different reasons:
+Four subjects are refused, for two different reasons:
 
-  16, 17   Held-out skill -0.089 and -0.021. These have plenty of data; the
-           subject-level model simply does not beat a flat line on held-out
-           days, so an hour-of-day refinement of it cannot be meaningful.
+  12, 16,  Held-out skill -0.029, -0.094 and -0.039. These have plenty of
+  22       data; the subject-level model simply does not beat a flat line on
+           held-out days, so an hour-of-day refinement of it cannot be
+           meaningful.
   23       `carb_sensitivity` is unidentified -- no carbohydrate events at
            all -- and the fitter flags `insulin_sensitivity` with an
-           unconstrained estimate of -5.77 before clipping, insulin
+           unconstrained estimate of -6.00 before clipping, insulin
            apparently raising glucose, so the windows feeding it are
            probably mislabelled.
 
@@ -319,7 +382,10 @@ records through the response model to these pump settings, and the built
 `doc/analysis_chain.pdf` is tracked so it can be read without a TeX install.
 `doc/README.md` gives the rebuild order. The figure scripts under
 `doc/scripts/` read the tracked parameter store directly and require
-schema_version 2.
+schema_version 3, which they import from `cbg_parameter_fitting` rather than
+restate. Schema 3 moved the two response shapes out of the fitted set, so a
+schema-2 record's peak times mean something different -- a search result
+rather than a setting -- and its gains were fitted against different kernels.
 
 Machine-learning daily forecast:
 - `train_cgm_tcn_forecaster.py` trains a patient-specific causal Temporal

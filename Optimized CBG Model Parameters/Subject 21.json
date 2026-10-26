@@ -2,8 +2,6 @@
   "caveats": [],
   "fit_status": "success",
   "fitted_parameters": [
-    "food_peak_minutes",
-    "insulin_peak_minutes",
     "carb_sensitivity",
     "insulin_sensitivity",
     "insulin_sensitivity_auto"
@@ -12,84 +10,91 @@
   "holdout": {
     "holdout_every_n_days": 4,
     "test": {
-      "mae": 55.937336588558146,
+      "mae": 55.30070592045187,
       "n": 2248,
       "n_windows": 50,
-      "rmse": 73.58274023264558,
+      "rmse": 74.61254054894069,
       "rmse_flat": 87.98864131744324,
-      "skill_vs_flat": 0.16372455431860133
+      "skill_vs_flat": 0.1520207673197792
     },
     "train": {
-      "mae": 48.3798994035707,
+      "mae": 49.31697597644128,
       "n": 6407,
       "n_windows": 141,
-      "rmse": 64.00732946848113,
+      "rmse": 65.5868109931248,
       "rmse_flat": 71.9315028042415,
-      "skill_vs_flat": 0.11016276633793776
+      "skill_vs_flat": 0.08820463307131943
     }
   },
   "icr_prior_strength": 8.0,
   "identifiability": {
-    "carb_insulin_estimate_correlation": 0.6968662793156596,
-    "design_condition_number": 21.287553924246456,
+    "carb_insulin_estimate_correlation": 0.7453989334084427,
+    "design_condition_number": 17.339186170636108,
     "gain_standard_errors": {
-      "carb_sensitivity": 0.059647761839579004,
-      "insulin_sensitivity": 0.5115580713758604,
-      "insulin_sensitivity_auto": 0.8550497259443266,
+      "carb_sensitivity": 0.08043906562814078,
+      "insulin_sensitivity": 0.5444891850768409,
+      "insulin_sensitivity_auto": 0.8684756933410013,
       "reversion_fraction": null
     },
-    "insulin_sensitivity_ratio_auto_over_user": 0.6412489555404473,
+    "insulin_sensitivity_ratio_auto_over_user": 0.5774268697026514,
     "n_correction_windows": 74,
     "n_quiet_windows": 6,
     "parameters_at_bounds": [],
     "sign_reversed_gains": [],
     "unconstrained_gains": {
-      "carb_sensitivity": 2.415130948563833,
-      "insulin_sensitivity": 21.554489456726714,
-      "insulin_sensitivity_auto": 13.821793851333586,
+      "carb_sensitivity": 2.3741278537360695,
+      "insulin_sensitivity": 21.126429757920246,
+      "insulin_sensitivity_auto": 12.198968203108832,
       "reversion_fraction": 0.0
     }
   },
   "metrics_after": {
-    "mae": 50.27138036141512,
+    "mae": 50.83460875038269,
     "n": 8655,
     "n_windows": 191,
-    "rmse": 66.52364496170884,
+    "rmse": 67.98748489948758,
     "rmse_flat": 76.42710436695849,
-    "skill_vs_flat": 0.12958046084932118
+    "skill_vs_flat": 0.11042704728088037
   },
   "metrics_before": {
-    "mae": 70.93626925210654,
+    "mae": 68.09140919844292,
     "n": 8655,
     "n_windows": 191,
-    "rmse": 98.31080718667529,
+    "rmse": 94.6524382586338,
     "rmse_flat": 76.42710436695849,
-    "skill_vs_flat": -0.2863343181843445
+    "skill_vs_flat": -0.23846689002069033
   },
-  "multistart_points": 4,
+  "multistart_points": 0,
   "n_correction_windows": 74,
   "n_days": 47,
   "n_meal_windows": 111,
   "n_quiet_windows": 6,
   "n_windows": 191,
-  "objective": "weighted pooled anchored-trajectory residuals; gains solved in closed form per shape (variable projection), shapes by bounded nonlinear least squares",
-  "optimizer_evaluations": 8,
-  "optimizer_message": "`ftol` termination condition is satisfied.",
+  "objective": "weighted pooled anchored-trajectory residuals; shapes held at their hyperparameter values, gains by one bounded linear solve",
+  "optimizer_evaluations": 0,
+  "optimizer_message": "shapes held at their hyperparameter values; gains solved in closed form",
   "parameters": {
     "bolus_delay_minutes": 0.0,
-    "carb_sensitivity": 2.415130948563833,
-    "food_peak_minutes": 19.015561230779475,
-    "insulin_peak_minutes": 107.55814208359347,
-    "insulin_sensitivity": 21.554489456726714,
-    "insulin_sensitivity_auto": 13.821793851333586,
+    "carb_sensitivity": 2.3741278537360695,
+    "food_peak_minutes": 40.0,
+    "insulin_peak_minutes": 100.0,
+    "insulin_sensitivity": 21.126429757920246,
+    "insulin_sensitivity_auto": 12.198968203108832,
     "post_meal_window_minutes": 240.0,
     "reversion_fraction": 0.0,
     "reversion_tau_minutes": 150.0
   },
   "patient": 21,
-  "schema_version": 2,
+  "response_shapes": {
+    "carb_preset": "mixed",
+    "food_peak_minutes": 40.0,
+    "insulin_peak_minutes": 100.0,
+    "insulin_preset": "rapid",
+    "source": "literature"
+  },
+  "schema_version": 3,
   "therapy_estimates": {
-    "fitted_implied_carb_ratio_g_per_unit": 8.924770505526492,
+    "fitted_implied_carb_ratio_g_per_unit": 8.898606587119742,
     "observed_carb_ratio_g_per_unit": 8.978197451251344,
     "rule_of_1800_isf_mg_dl_per_unit": 56.61285162089648,
     "rule_of_500_icr_g_per_unit": 15.725792116915688,

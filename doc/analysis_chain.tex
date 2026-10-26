@@ -13,6 +13,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{multirow}
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage{microtype}
@@ -93,10 +94,11 @@ also delivers insulin \emph{because} glucose is high.
 \paragraph{Approach.} The loader cleans the CGM and pump records, and the
 model fits meal, correction, and quiet windows jointly for each subject.
 Cumulative response fractions describe carbohydrate ($n=2$) and insulin
-($n=3$) action; closed-loop insulin has its own gain. Variable projection
-solves the gains by bounded linear least squares inside a search over the two
-response peak times. A prior based on the subject's own carbohydrate ratio,
-read off their meal boluses, constrains the weakly identified gain ratio.
+($n=3$) action; closed-loop insulin has its own gain. The two response peak
+times are hyperparameters taken from clamp and tracer studies rather than
+fitted, so the gains follow from a single bounded linear least squares. A
+prior based on the subject's own carbohydrate ratio, read off their meal
+boluses, constrains the weakly identified gain ratio.
 Every fourth day is held out, and skill is measured against the flat-line
 baseline at the window's anchor glucose.
 
@@ -134,18 +136,22 @@ the root mean squared prediction errors of the model and the flat-line baseline
 The optional mean-reversion term is switched off in the reported fit.
 
 \paragraph{Main results and interpretation.} The model beats the flat-line
-baseline for all 25 subjects in sample and 23 of 25 on held-out days; median
-held-out skill is $+11.9\%$. Excluding subject 23, whose record has no
+baseline for all 25 subjects in sample and 22 of 25 on held-out days; median
+held-out skill is $+8.3\%$. Excluding subject 23, whose record has no
 carbohydrate entries from which to identify $\kappa$, median fitted
-sensitivities are $1.55\mgdl$ per gram and $14.7\mgdl$ per unit. Both are
+sensitivities are $1.59\mgdl$ per gram and $14.1\mgdl$ per unit. Both are
 roughly two to three times below the standard clinical rules of thumb.
 Closed-loop damping and regression dilution from error in self-reported
 carbohydrate counts are two possible explanations; this analysis does not
 distinguish them. The gain \emph{ratio} largely reflects the subject's existing
-bolusing ratio through the prior. The hour-of-day pump-settings stage yields
-profiles for 22 subjects and withholds the correction factor for eight of
-them. These retrospective profiles are not validated against clinical outcomes
-and must not be used to calculate an insulin dose.
+bolusing ratio through the prior. The two response peak times are
+hyperparameters set from clamp and tracer studies rather than fitted
+(Section~\ref{sec:shapes}); that costs about 3.6 points of median held-out
+skill against fitting them, and moves the median gains by less than 5\%. The
+hour-of-day pump-settings stage yields profiles for 21 subjects and withholds
+the correction factor for ten of them. These retrospective profiles are not
+validated against clinical outcomes and must not be used to calculate an
+insulin dose.
 
 \clearpage
 \tableofcontents
@@ -170,7 +176,7 @@ calling the shipped modules directly rather than by reimplementing them:
         from the fitted gains (Section~\ref{sec:pump}), with the CLI
         \code{derive\_pump\_settings.py}.
   \item \code{test\_cbg\_model.py} and \code{test\_cbg\_pump\_settings.py} ---
-        26 and 30 tests respectively, all passing at the time of writing.
+        30 and 35 tests respectively, all passing at the time of writing.
         Several verify claims made in this document and are cited where they
         do, including a synthetic reconstruction of the subject-23 pathology
         of Section~\ref{sec:s23}.
@@ -449,8 +455,11 @@ functions in the code are the pair they claim to be.
 
 Carbohydrate uses $n=2$, matching Hovorka's gut chain. Subcutaneous insulin
 passes through a further absorption step before it acts, so it is given one
-more compartment, $n=3$, with a default peak time of 85 minutes measured from
-delivery. Both kernels are shown in Figure~\ref{fig:kernels}. Both identities
+more compartment, $n=3$, with a default peak time of 100 minutes measured from
+delivery --- the clamped $t(\mathrm{GIR}_{\max})$ of a rapid analogue at an
+abdominal site \citep{mudaliar1999,cengiz2010}, and a hyperparameter rather
+than a fitted value (Section~\ref{sec:shapes}). Both kernels are shown in
+Figure~\ref{fig:kernels}. Both identities
 asserted above are checked by the test suite --- the integral relation by
 \code{test\_response\_}\allowbreak\code{fraction\_is\_the\_integral\_of\_response\_rate},
 and the Hovorka correspondence to a correlation of $1 - 10^{-12}$.
@@ -601,17 +610,21 @@ actually delivered, and takes over its job.
 \end{quote}
 
 With reversion off, the closed loop's effect is attributed to the insulin the
-pump actually delivered, and $\sigma_{\mathrm{auto}}$ lands close to $\sigma$
---- an auto-to-user ratio between 0.64 and 1.73 for four of six subjects
-examined. Those are two estimates of insulin sensitivity drawn from
-different evidence, landing in the same range. They are not independent
-confirmation --- the two share the same windows, the same shape parameters and
-the same fit, and the closed-loop column is itself confounded by the
-controller's feedback --- but corroboration of that kind is still worth more
-than ten points of RMSE bought by a term that explains the excursion by
-declining to model it. This is a deliberate, documented trade of predictive accuracy for
-interpretability, and it is the clearest illustration in the project of why the
-two are not the same goal.
+pump actually delivered rather than to a statistical artefact, and
+$\sigma_{\mathrm{auto}}$ stays within an order of magnitude of $\sigma$:
+across the 21 subjects where both are estimated, the auto-to-user ratio runs
+from 0.33 to 4.44 with a median of 2.11, and 8 of the 21 fall within a factor
+of two of unity. Those are two estimates of insulin sensitivity drawn from
+different evidence, landing in the same broad range --- which is weaker
+corroboration than a tight agreement would be, and is reported as such. They
+are not independent confirmation either: the two share the same windows, the
+same response shapes and the same fit, and the closed-loop column is itself
+confounded by the controller's feedback, which is the most likely reason the
+ratio sits above one rather than at it. Even so, that is worth more than ten
+points of RMSE bought by a term that explains the excursion by declining to
+model it. This is a deliberate, documented trade of predictive accuracy for
+interpretability, and it is the clearest illustration in the project of why
+the two are not the same goal.
 
 \subsection{Linear in the gains, nonlinear in the shapes}
 \label{sec:linearity}
@@ -627,12 +640,17 @@ responses,
   \boldsymbol{\theta} = (p_c,\ p_i,\ \tau_r)^{\top}
   \quad\text{(carbohydrate peak, insulin peak, reversion time constant).}
 \]
-With reversion off --- the default --- $\rho$ and $\tau_r$ drop out, leaving
-\textbf{five fitted parameters}: two shapes found by search ($p_c$, $p_i$) and
-three gains solved in closed form ($\kappa$, $\sigma$,
-$\sigma_{\mathrm{auto}}$). Reversion is disabled by zeroing its design column
-rather than by constraining its gain, so the column simply solves to a zero
-gain with no special-casing of the bounds.
+With reversion off --- the default --- $\rho$ and $\tau_r$ drop out. What
+remains splits along a sharper line than linear against nonlinear:
+$\boldsymbol\beta$ is \emph{fitted} and $\boldsymbol\theta$ is \emph{set}. The
+two shapes $p_c$ and $p_i$ are \textbf{hyperparameters}, taken from clamp and
+tracer studies and held fixed, for the reasons set out in
+Section~\ref{sec:shapes}. So the default fit has \textbf{three estimated
+parameters} --- the gains $\kappa$, $\sigma$ and $\sigma_{\mathrm{auto}}$ ---
+and, with the shapes given, solving them is a single bounded linear least
+squares with no nonlinear search at all. Reversion is disabled by zeroing its
+design column rather than by constraining its gain, so the column simply
+solves to a zero gain with no special-casing of the bounds.
 
 For one trajectory sampled at $m$ points this gives a design matrix
 $X(\boldsymbol\theta) \in \mathbb{R}^{m \times 4}$ whose columns are the four
@@ -655,12 +673,230 @@ because they carry different units and differ by orders of magnitude; the
 reversion column is the one disabled by default. Right: the resulting
 prediction broken into its terms. The window shown is the \emph{median}-RMSE
 meal window for this subject, not the best one, and the gains are the
-\emph{unregularised} pooled least-squares solution at default shape parameters
---- the model structure before the estimator has applied its shape search and
-its prior. The residual is representative of that unfitted state and is not the
-model's accuracy; Section~\ref{sec:results} gives the fitted figures.}
+\emph{unregularised} pooled least-squares solution --- the model structure
+before the estimator has applied its prior. The residual is representative of
+that unfitted state and is not the model's accuracy;
+Section~\ref{sec:results} gives the fitted figures.}
 \label{fig:design}
 \end{figure}
+
+% ---------------------------------------------------------------------------
+\subsection{What the response shapes depend on, and why they are not fitted}
+\label{sec:shapes}
+% ---------------------------------------------------------------------------
+
+$p_c$ and $p_i$ are the only two parameters in the model with a direct
+physical referent outside the dataset: $p_c$ is where the gut delivers glucose
+to the blood fastest, and $p_i$ is where subcutaneous insulin lowers it
+fastest. Both are measurable in a laboratory, and both have been measured.
+That raises the question this section answers --- whether to read them off the
+literature or estimate them here --- and the answer turns out to say something
+about what the model can and cannot see.
+
+\subsubsection*{What they are properties \emph{of}}
+
+The decisive observation is that neither is a property of a person.
+
+\paragraph{$p_c$ is a property of a meal.} Gut glucose appearance depends on
+what was eaten. Glycemic index shifts it: in a controlled crossover,
+macronutrient-matched high- and low-GI breakfasts put the glucose peak at
+$43 \pm 3$ and $60 \pm 4$ minutes respectively, a difference of 17 minutes
+\citep{louie2012}. Fat and protein shift it much further and in a more awkward
+way --- not merely later but \emph{broader}, with the excess arriving three to
+five hours out and the two effects additive \citep{smart2013}; a fatty meal can
+even read \emph{lower} than a lean one for the first two to three hours as
+gastric emptying is delayed \citep{bell2015}. Physical form matters too, a
+liquid emptying far faster than the same carbohydrate as a solid. So the same
+subject eating juice at breakfast and a pizza at dinner has two values of
+$p_c$ that differ by a factor of three or more.
+
+\paragraph{$p_i$ is a property of a delivery occasion.} Formulation sets the
+band. In a euglycemic clamp against regular human insulin, insulin aspart
+reached its maximum glucose infusion rate at 94 minutes when injected into the
+abdomen, against 173 minutes for regular human insulin at the same site
+\citep{mudaliar1999}. But the \emph{site} moved it almost as much as the drug
+did: the same aspart peaked at 94, 111 and 145 minutes in abdomen, deltoid and
+thigh. Within the rapid analogues, lispro has been clamped at $116 \pm 8$
+minutes \citep{cengiz2010}, and the ultra-rapid formulations shift the curve
+earlier by something closer to ten minutes than to an hour --- faster aspart
+showed onset 8.9 minutes earlier and early half-maximal action 11.8 minutes
+sooner than aspart \citep{pieber2019}. Dose size, infusion-set age, local blood
+flow, skin temperature and exercise all move it again.
+
+Both quantities, in other words, vary \emph{within} a subject across exactly
+the occasions this analysis pools. The fit sees one value per subject across
+85 to 427 trajectories. Whatever it returns is an average over a distribution
+the record contains no information about: the dataset carries grams of
+carbohydrate and units of insulin, and nothing about what the carbohydrate
+\emph{was} or where the insulin went.
+
+\subsubsection*{Can glycemic index be used directly?}
+
+Not from this dataset, and only partly from any dataset. Three obstacles, in
+increasing order of how fundamental they are.
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{AZT1D does not record food.} Carbohydrate entries are grams
+        and nothing else --- no description, no category, no macronutrients.
+        There is no join to a GI table even in principle. This is the binding
+        constraint here, and it is a property of the dataset rather than of
+        the method: a study logging meal composition could condition $p_c$ on
+        it.
+  \item \textbf{GI is a magnitude, not a timing.} Glycemic index is defined as
+        the ratio of a food's two-hour incremental area under the glucose
+        curve to a reference food's. It is an integral: two meals with
+        identical GI can peak at different times, and the quantity the model
+        needs is a peak time. The two are correlated --- that is what
+        \citet{louie2012} measured --- but GI does not determine $p_c$, it
+        only predicts it loosely.
+  \item \textbf{GI is not additive over a mixed meal.} The published values
+        are for single foods eaten alone, and the fat and protein alongside
+        them change the timing by more than the carbohydrate's own GI does
+        \citep{smart2013,bell2015}. A meal's GI is not the mean of its
+        components' GIs.
+\end{enumerate}
+
+The same applies to insulin formulation, with one difference: it is at least a
+per-subject constant, so a dataset recording it could set $p_i$ per subject
+rather than per occasion. AZT1D does not record it either --- but all 25
+subjects are on AID pumps, which in practice means a rapid-acting analogue
+infused subcutaneously, usually into the abdomen. That is enough to pick the
+band, and it is why the default is the \emph{rapid} preset rather than a
+cohort-wide unknown.
+
+\subsubsection*{The values used}
+
+Table~\ref{tab:shapes} lists them. The defaults are the \emph{mixed} and
+\emph{rapid} rows, and the code exposes the whole table through
+\code{--carb-peak} and \code{--insulin-peak}, which also accept an explicit
+number of minutes.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{The response-shape hyperparameters. Carbohydrate values locate the
+peak of the gut appearance \emph{rate}; insulin values locate the peak of the
+glucose-lowering \emph{action} rate measured from delivery, which is what a
+clamp reports as $t(\mathrm{GIR}_{\max})$ --- not peak serum concentration,
+which comes roughly 50 minutes earlier \citep{mudaliar1999}. Defaults in
+bold.}
+\label{tab:shapes}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+ & Preset & Minutes & Basis \\
+\midrule
+\multirow{3}{*}{$p_c$}
+ & fast            & 25  & Liquid or high-GI, little fat \citep{louie2012} \\
+ & \textbf{mixed}  & \textbf{40}  & Hovorka $t_{\max,G}$ \citep{hovorka2004} \\
+ & slow            & 70  & Low-GI, or substantial fat/protein \citep{smart2013,bell2015} \\
+\addlinespace
+\multirow{3}{*}{$p_i$}
+ & ultra\_rapid    & 90  & Faster aspart, ultra-rapid lispro \citep{pieber2019} \\
+ & \textbf{rapid}  & \textbf{100} & Aspart/lispro, abdominal site \citep{mudaliar1999,cengiz2010} \\
+ & regular         & 185 & Regular human insulin \citep{mudaliar1999} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection*{Why this is better than fitting them}
+
+The structural argument above would stand on its own, but the empirical one is
+blunter: fitting the shapes did not produce physiology. Under the previous
+version of the estimator, which searched over $p_c \in [15, 180]$ and
+$p_i \in [20, 300]$ minutes, the carbohydrate peak came to rest exactly on its
+15-minute floor for four of the 25 subjects, with a fifth at 15.2 and a sixth
+pushed to 174 of a permitted 180. The insulin peak ranged from 53 to 263
+minutes. A 15-minute carbohydrate peak and a 263-minute insulin peak are not
+measurements of gut and subcutaneous kinetics; they are two extra degrees of
+freedom absorbing residual along the carbohydrate--insulin ridge that
+Section~\ref{sec:ident} is about.
+
+Moving them out of the fitted set costs some prediction and buys back
+something more useful. Refitting all 25 subjects with the shapes fixed, median
+held-out skill against the flat-line baseline falls from 11.3\% to 8.8\%, and
+is lower for 21 of the 25 subjects --- a loss of about 2.5 percentage points.
+What does \emph{not} move is the pair of numbers the project exists to
+produce: median carbohydrate sensitivity goes from 1.55 to 1.59\,mg/dL/g and
+median insulin sensitivity from 14.7 to 14.1\,mg/dL/U. Two free shape
+parameters were buying prediction without changing the interpretation, which
+is the same trade the reversion term offered in Section~\ref{sec:reversion}
+and is refused here for the same reason.
+
+\subsubsection*{How much the choice matters}
+
+A hyperparameter that is never varied is an unexamined assumption, so the
+script \code{shape\_}\allowbreak\code{sensitivity\_}\allowbreak\code{check.py}
+under \code{doc/scripts/} sweeps both over a grid, solving the gains on
+training days and scoring on held-out days at every point. Figure~\ref{fig:shapesens} shows the result, and it has two halves that
+must be read together.
+
+The reassuring half is that the \emph{prediction} barely cares. The cohort's
+median held-out skill peaks at $(p_c, p_i) = (20, 110)$ minutes, and the
+literature point $(40, 100)$ gives up only 0.6 percentage points against it.
+The per-subject optimum for $p_i$ has a median of 105 minutes, which is close
+corroboration of the 100 taken from the clamp literature.
+
+The uncomfortable half is that the \emph{gains} care a great deal. Across the
+plausible literature band alone, median $\kappa$ varies by a factor of 1.75
+over $p_c \in [25, 70]$ and median $\sigma$ by 1.64 over
+$p_i \in [90, 145]$. Both curves are single-humped rather than monotone,
+peaking near $p_c \approx 55$ and $p_i \approx 95$ minutes and falling away on
+either side, which is what least squares does to a regressor whose timing
+stops matching the data: a badly-timed column correlates less with the
+observed excursion, so its coefficient is shrunk toward zero. The consequence
+either way is that an absolute sensitivity from this model is conditional on a
+shape the data did not choose, and that the conditioning is strongest exactly
+where the literature places the defaults --- on the shoulder of the hump,
+where the slope is steepest.
+
+This is the honest statement of what fixing the shapes achieves. It does not
+make the sensitivities well-determined. It makes their dependence on an
+assumption \emph{visible and checkable}, where previously the same uncertainty
+was hidden inside a fitted number that looked like a measurement. The per-subject
+optima scatter from 15 to 100 minutes in $p_c$ and 60 to 200 in $p_i$ --- the
+scatter of a surface so flat that the optimiser was free to put the shapes
+almost anywhere, which is precisely why its answers should not have been read
+as kinetics.
+
+As elsewhere in this analysis, the fault is in the records rather than the
+estimator, and the synthetic subject separates the two. Given clean data built
+from a known $p_i$ of 90 minutes, the pooled residual does locate it: fitting
+at 90 beats fitting at 70 or at 160, and
+\code{test\_insulin\_peak\_}\allowbreak\code{changes\_the\_fitted\_insulin\_gain}
+asserts exactly that. The same test records the other half of the picture ---
+that what moves most when $p_i$ is mistimed is not $\sigma$ but $\kappa$,
+which runs from 3.06 to 2.05 mg/dL/g between those two settings. That is the
+collinearity of Section~\ref{sec:ident} seen from a new angle: mistiming the
+insulin column is paid for by re-weighting the carbohydrate column it is
+nearly proportional to, so an error in the insulin hyperparameter lands on the
+carbohydrate answer.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_shape_sensitivity.pdf}
+\caption{Sweeping the two hyperparameters. (a) Median held-out skill across
+the 24 subjects with carbohydrate data; the circle marks the literature point
+$(40, 100)$ and the cross the cohort optimum $(20, 110)$, which is better by
+0.6 percentage points. (b, c) Median fitted gains along each axis through the
+literature point, with the default marked; both are single-humped rather than
+monotone. The surface in (a) is flat enough that the shapes could not have
+been identified from it, while the slopes in (b) and (c) show that the gains
+nonetheless depend on where on that flat surface one stands.}
+\label{fig:shapesens}
+\end{figure}
+
+\begin{provisional}
+The cohort prefers a faster carbohydrate peak than Hovorka's 40 minutes --- a
+per-subject median optimum of 25 minutes. Three explanations are consistent
+with the data and this analysis cannot separate them: the AZT1D meals may
+genuinely be higher-GI than the mixed meals Hovorka fitted; carbohydrate is
+frequently logged at or after the first bite rather than before it, which
+would make the true absorption start earlier than the anchor and read as a
+shorter peak time; or the closed loop's response compresses the early
+excursion. The default is left at the literature value rather than retuned to
+the cohort, because tuning a hyperparameter to the data it is then used to
+interpret would reintroduce exactly the problem this section removes.
+\end{provisional}
 
 \subsection{Insulin on board}
 
@@ -792,6 +1028,18 @@ leaves a far better-behaved surface. The inner solve is
 \code{scipy.optimize.lsq\_linear} and the outer search
 \code{scipy.optimize.least\_squares}.
 
+In the default configuration none of this runs. With $p_c$ and $p_i$ held at
+their hyperparameter values (Section~\ref{sec:shapes}) there is no nonlinear
+parameter left to project onto: $\boldsymbol\theta$ is given,
+$\boldsymbol\beta^{*}(\boldsymbol\theta)$ \emph{is} the answer, and the fit is
+one call to the inner solve. Variable projection remains in the code because
+\code{--fit-shapes} still offers the search --- it is how the shape estimates
+quoted in Section~\ref{sec:shapes} were obtained, and how the redundancy
+between the insulin delay and the insulin peak was diagnosed --- but the
+shipped fit does not use it. The practical consequence is worth stating
+plainly: the estimator for the numbers this document reports is bounded linear
+least squares, and it has no local minima and no convergence to check.
+
 \subsection{A prior on the one direction the data cannot see}
 \label{sec:prior}
 
@@ -873,18 +1121,24 @@ reversion off, every fourth day held out. Table~\ref{tab:results} summarises.
 \small
 \caption{Fitted results across the cohort. Skill is the fractional reduction in
 RMSE against the flat-line baseline. ``At bounds'' counts fitted parameters
-resting on an optimiser bound, summed over all subjects.}
+resting on an optimiser bound, summed over all subjects. The middle column is
+the previous estimator, which differed only in searching for the two response
+peak times instead of taking them from the literature
+(Section~\ref{sec:shapes}); it is shown because the comparison is the evidence
+for that choice.}
 \label{tab:results}
-\begin{tabular}{@{}lrr@{}}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
- & \textbf{This model} & \textbf{Superseded model} \\
+ & \textbf{This model} & \textbf{Fitted shapes} & \textbf{Superseded} \\
 \midrule
-Subjects beating flat baseline, in sample   & 25 of 25 & 4 of 6 examined \\
-Subjects beating flat baseline, held out    & 23 of 25 & --- \\
-Median held-out skill                       & $+11.9\%$ & --- \\
-Range of in-sample skill                    & $+4.5\%$ to $+27.3\%$ & as low as $-74.5\%$ \\
-Parameters at bounds, per subject           & 0.32 & 2.1 \\
-Fitted parameters                           & 5 & 7 \\
+Subjects beating flat baseline, in sample & 25 of 25 & 25 of 25 & 4 of 6 examined \\
+Subjects beating flat baseline, held out  & 22 of 25 & 23 of 25 & --- \\
+Median held-out skill                     & $+8.3\%$ & $+11.9\%$ & --- \\
+Lowest in-sample skill                    & $+3.9\%$ & $+4.5\%$ & $-74.5\%$ \\
+Highest in-sample skill                   & $+25.5\%$ & $+27.3\%$ & --- \\
+Parameters at bounds, per subject         & 0.20 & 0.32 & 2.1 \\
+Estimated parameters                      & 3 & 5 & 7 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -893,14 +1147,14 @@ Fitted parameters                           & 5 & 7 \\
 \centering
 \includegraphics[width=\textwidth]{fig_results.pdf}
 \caption{The shipped 25-subject fit. (a) Held-out skill against the flat-line
-baseline, one bar per subject; the two negative subjects are labelled and the
-grey bar is subject 23, whose carbohydrate sensitivity is undetermined. (b)
-Held-out against in-sample skill; points on the dashed diagonal generalise
-perfectly, and subject 16 is the clear outlier, fitting well in sample and
-failing out of it. Subjects 12 and 22 sit just above zero. (c) The fitted gains.
+baseline, one bar per subject; the three negative subjects (12, 16 and 22) are
+labelled and the grey bar is subject 23, whose carbohydrate sensitivity is
+undetermined. (b) Held-out against in-sample skill; points on the dashed
+diagonal generalise perfectly, and subject 16 is the clear outlier, fitting
+best of any subject in sample and worst out of it. (c) The fitted gains.
 The dashed line marks the $3.6\mgdl$ per gram implied by the rules of 500 and
-1800: all but one subject falls below it, for the reasons discussed in
-Section~\ref{sec:results}.}
+1800: all but two subjects (4 and 10) fall below it, for the reasons discussed
+in Section~\ref{sec:results}.}
 \label{fig:results}
 \end{figure}
 
@@ -908,25 +1162,41 @@ The improvement over the superseded formulation is not marginal. That model
 scored $-2.5\%$ for subject 1 and $-74.5\%$ for subject 16 --- worse than
 predicting no change at all --- while still recording a successful fit status,
 and left an average of 2.1 of its 7 parameters pinned at an optimiser bound.
-The present fit leaves 8 parameters at bounds across all 25 subjects together.
+The present fit leaves 5 parameters at bounds across all 25 subjects together,
+and none of them is a response shape, because no response shape is estimated.
+
+The 3.6 points of median held-out skill given up against the fitted-shape
+column is the price of that, and Section~\ref{sec:shapes} argues it is worth
+paying: the median gains barely move (1.55 to 1.59 mg/dL/g, 14.7 to
+14.1 mg/dL/U), so the two extra parameters were buying prediction without
+changing anything this document concludes.
 
 \paragraph{Where it does not generalise.} Held-out skill is negative for
-subject 16 ($-8.9\%$) and subject 17 ($-2.1\%$), and marginal for subject 12
-($+0.8\%$) and subject 22 ($+1.4\%$). These four should be treated as subjects
-the model does not describe, and any cohort-level statement should say so
-rather than quoting the median alone.
+subjects 12 ($-2.9\%$), 16 ($-9.4\%$) and 22 ($-3.9\%$), and marginal for
+subjects 25 ($+0.7\%$), 4 ($+1.6\%$) and 17 ($+2.0\%$). These six should be
+treated as subjects the model does not describe, and any cohort-level
+statement should say so rather than quoting the median alone. All three
+negatives were positive but small under the fitted-shape estimator, which is
+the same fact seen from the other side: two free shape parameters were enough
+to lift a marginal subject above zero without the underlying decomposition
+improving.
 
-\paragraph{Three subjects carry caveats.} The fitter returns
+\paragraph{Four subjects carry caveats.} The fitter returns
 \code{partially\_}\allowbreak\code{identified} whenever any caveat applies to a
 fitted value, and attaches one plain sentence per caveat beside the parameters
-themselves rather than in a separate block. Three subjects trip it, and the
+themselves rather than in a separate block. Four subjects trip it, and the
 reasons are not equivalent.
 
-For subjects 10 and 15 it is only the closed-loop gain
-$\sigma_{\mathrm{auto}}$ resting on a bound. That gain is a nuisance term and
-is not interpretable anyway (Section~\ref{sec:goal}), so their $\kappa$ and
-$\sigma$ are unaffected and both subjects are included everywhere in this
-document.
+For subjects 4, 9 and 10 it is only the closed-loop gain
+$\sigma_{\mathrm{auto}}$, whose unconstrained estimate was negative
+($-5.29$, $-1.55$ and $-3.30$ respectively) and was clipped to zero. That gain
+is a nuisance term and is not interpretable anyway
+(Section~\ref{sec:goal}), so their $\kappa$ and $\sigma$ are unaffected and
+all three subjects are included everywhere in this document. A negative
+closed-loop gain is nonetheless worth reporting rather than printing as a
+clean zero: it says the controller's deliveries in those records coincide with
+rises it did not cause, which is the feedback confounding of
+Section~\ref{sec:goal} showing through.
 
 Subject 23 is the substantive case. It records no carbohydrate entries at all,
 so $\kappa$ is not merely imprecise but undetermined --- there is no
@@ -937,8 +1207,8 @@ gain would read as ``does not respond'', which is a statement the data cannot
 support in either direction.
 
 \paragraph{The gains are systematically below the clinical rules.} Fitted
-carbohydrate sensitivity ranges from 0.48 to 4.97 mg/dL/g (median 1.55) and
-insulin sensitivity from 1.7 to 37.7 mg/dL/U (median 14.7). Both run roughly
+carbohydrate sensitivity ranges from 0.47 to 4.87 mg/dL/g (median 1.59) and
+insulin sensitivity from 1.7 to 53.3 mg/dL/U (median 14.1). Both run roughly
 two to three times \emph{below} what the rules of 500 and 1800 predict.
 Figure~\ref{fig:overlay} shows what that gap looks like on a single day.
 
@@ -1048,8 +1318,11 @@ Identifiability is the crux of this analysis, so it is worth showing directly
 rather than asserting. What follows is computed on the estimator's own pooled,
 weighted system --- obtained through \code{prepare\_fit\_data} and
 \code{design\_columns} rather than reimplemented --- with the shape parameters
-held at their defaults and the prior switched off, so that the only thing
-varying between panels is which windows are included.
+at their hyperparameter values and the prior switched off, so that the only
+thing varying between panels is which windows are included. Holding the
+shapes fixed is no longer an analysis convenience here but simply what the
+estimator does (Section~\ref{sec:shapes}), which means these residual
+surfaces are the ones the shipped fit actually minimises.
 
 Figure~\ref{fig:ident} profiles the residual sum of squares over the
 $(\kappa, \sigma)$ plane for one subject, with the closed-loop gain
@@ -1069,7 +1342,7 @@ which the data determine, from their \emph{ratio}, which with the prior on
 largely reproduces the subject's own pump settings.
 
 Panel (c) adds the correction-anchored windows. The ridge visibly opens into a
-rounder basin, and the standard error on $\sigma$ falls from 0.79 to 0.20 ---
+rounder basin, and the standard error on $\sigma$ falls from 0.80 to 0.21 ---
 by about three quarters --- for this subject.
 
 \begin{figure}[htbp]
@@ -1088,7 +1361,7 @@ above the minimum. The dashed line is the clinical-prior direction of
 Across the cohort the effect is consistent (Figure~\ref{fig:corrvalue}). Of the
 20 subjects with at least ten meal windows and at least one correction window,
 including the correction windows reduces the standard error on $\sigma$ in
-\textbf{all 20}, by a median of \textbf{10.9\%} and by up to 74.8\%. Subject 23
+\textbf{all 20}, by a median of \textbf{10.4\%} and by up to 73.9\%. Subject 23
 is absent from that count for the reason that makes it interesting: with no
 meal windows at all, the meals-only arm cannot be constructed. The size
 of the gain tracks how many correction windows a subject happens to have, which
@@ -1124,12 +1397,13 @@ therefore a meal window with the meal missing, and the fit sees insulin
 delivered repeatedly just before glucose rises.
 
 The consequence is visible in the fitted gain. Solved without bounds, this
-subject's user-insulin sensitivity is $\boldsymbol{-5.77}$ mg/dL/U: the data,
+subject's user-insulin sensitivity is $\boldsymbol{-6.00}$ mg/dL/U: the data,
 taken at face value, say that user boluses are followed by glucose going
 \emph{up}. The lower bound at zero clips that sign reversal to the $0.00$ that
 appears in Table~\ref{tab:parameters}. This is not collinearity --- the two
-insulin columns correlate at only $+0.07$ and the design's condition number is
-9.1 --- and it is not a small true sensitivity. It is a mislabelled regressor.
+insulin columns correlate at only $+0.11$ and the condition number of the two
+columns that carry any signal is 9.2 --- and it is not a small true
+sensitivity. It is a mislabelled regressor.
 
 Two lessons follow, and the second is the more general.
 
@@ -1194,8 +1468,8 @@ and the mapping from the fitted model is
   \label{eq:pumpmap}
 \end{equation}
 where $s_c$ and $s_i$ are the hour-dependent carbohydrate and insulin gains
-defined next. Of the 25 subjects, 22 yield settings and 3 are refused outright;
-of the 22, eight have the correction factor withheld for reasons given in
+defined next. Of the 25 subjects, 21 yield settings and 4 are refused outright;
+of the 21, ten have the correction factor withheld for reasons given in
 Section~\ref{sec:pumpgates}.
 
 \subsection{Making the gains a function of hour of day}
@@ -1238,15 +1512,16 @@ exactly ``pool toward the subject-level gain''. The default is $M = 2$.
 Two things deliberately stay fixed. The closed-loop and reversion columns
 remain \emph{scalar} --- they are nuisance terms, not pump settings, and giving
 them 24-hour freedom would let them absorb the diurnal structure being
-measured. The shape parameters stay at their subject-level values, since a
-24-point profile on an absorption time constant is not identifiable here. At
+measured. The shape parameters stay at their hyperparameter values --- the
+same ones the subject-level fit used --- since a 24-point profile on an
+absorption time constant is not identifiable here. At
 $M=2$ that leaves $2(2M+1)+2 = 12$ unknowns.
 
 \paragraph{A check that the construction is right.} With the harmonics zeroed,
 the hourly solve must reduce exactly to the subject-level one. It does, both as
 a unit test and numerically on real subjects: the hourly mean reproduces the
-pooled gain to 14.14 against 14.10, 3.74 against 3.74, and 15.87 against 16.34
-for three subjects. The flat profile is the limit point of the penalty below,
+pooled gain to 13.77 against 13.94, 3.52 against 3.47, and 20.36 against 21.94
+for subjects 13, 20 and 6. The flat profile is the limit point of the penalty below,
 so this is not a coincidence but the property that makes it pooling.
 
 \subsection{The penalty}
@@ -1291,7 +1566,7 @@ rung is then refitted on all days. Selecting the first admissible rung turned
 out to be degenerate: it always chose the softest one, so the amplitude of the
 profile was set by what positivity happened to permit rather than by what
 predicted. The flat profile is always a candidate, so ``the data do not support
-a time-varying setting'' is a reachable conclusion --- subjects 7, 18 and 20
+a time-varying setting'' is a reachable conclusion --- subjects 7 and 24
 collapse to it.
 
 Admissibility is then two separate tests with two separate remedies, and the
@@ -1311,8 +1586,8 @@ $\mathrm{ICR}$, because $\mathrm{ICR}$ is a \emph{ratio} of the two gains and
 survives the collinear collapse that neither gain survives alone. So a subject
 whose fitted $\mathrm{ISF}$ is 1.7 mg/dL/U still gets an $\mathrm{ICR}$ and a
 basal profile, with the correction factor withheld and the reason recorded.
-Eight of the 22 derived subjects are in that position: 1, 3, 5, 11, 12, 14,
-20 and 24.
+Ten of the 21 derived subjects are in that position: 1, 3, 5, 11, 14, 15, 17,
+18, 20 and 24.
 
 The justification for keeping an open-loop window on a closed-loop gain is
 worth stating precisely, because the obvious framing is wrong. A low fitted
@@ -1356,19 +1631,24 @@ than leaving a reader to compare two numbers in different files.
 Refusal turns on \emph{the two gains this stage actually consumes}: a subject
 is refused when $\kappa$ or $\sigma$ is unidentified or pinned at a bound.
 Gating on the pooled fit's overall status instead would be both too strict and
-beside the point --- it briefly refused subjects 10 and 15, whose sensitivities
-are sound (20.37 and 14.10 mg/dL/U) and whose basal coverage is among the best
-in the cohort, over bounds hits on the carbohydrate peak time and the
-closed-loop gain, neither of which this stage re-solves or divides into.
+beside the point. The clearest demonstration comes from the earlier
+fitted-shape estimator, under which subjects 10 and 15 were briefly refused
+over bounds hits on the carbohydrate peak time and the closed-loop gain ---
+neither of which this stage re-solves or divides into --- although their
+sensitivities were sound and their basal coverage among the best in the
+cohort. Now that the shapes are hyperparameters that failure mode cannot
+recur, but the design point it established stands, and the closed-loop gain
+still exercises it.
 
 Everything else that was wrong with the underlying fit is reported as
 \code{subject\_level\_caveats} rather than used to drop the subject, because
-the hourly numbers carry no trace of it: a profile built on a carbohydrate
-kernel pinned at its shortest permitted peak time looks exactly like one that
-was not. Five subjects carry such caveats (10, 11, 14, 15 and 22). The three
-refusals are subjects 16 and 17 on held-out skill, and subject 23 on a
-carbohydrate sensitivity that is both unidentified and pinned
-(Section~\ref{sec:s23}).
+the hourly numbers carry no trace of it. Three subjects carry such caveats
+(4, 9 and 10), in each case a closed-loop gain whose unconstrained estimate
+was negative and was clipped to zero: a nuisance term this stage neither
+re-solves nor divides into, but one whose sign reversal says the window
+labels for that subject are imperfect. The four refusals are subjects 12, 16
+and 22 on held-out skill, and subject 23 on a carbohydrate sensitivity that
+is both unidentified and pinned (Section~\ref{sec:s23}).
 
 The general point is worth separating from the particular numbers. A single
 quality flag on a multi-parameter fit answers the question ``is anything wrong
@@ -1413,9 +1693,10 @@ The 240-minute clear-window requirement is a deliberate relaxation relative to
 the fitting path's 600. Quiet windows at 600 minutes need roughly fourteen
 clear hours and so exist essentially only overnight
 (Section~\ref{sec:windows}); they cannot give 24-hour coverage at all. At 240
-minutes essentially all of a meal's absorption and about 95\% of a rapid
-analogue's action are complete under the fitted kernels, and daytime hours
-become reachable.
+minutes 98\% of a meal's absorption and 86\% of a rapid analogue's action are
+complete under the model's kernels, and daytime hours become reachable. The
+insulin figure is the weaker of the two and is the price of the relaxation:
+roughly a seventh of a bolus is still to act at the window's edge.
 
 \paragraph{What $\mathrm{basal}(h)$ is not.} $R(h)$ is the AID controller's own
 delivery profile, and the controller delivers because glucose is high ---
@@ -1428,8 +1709,8 @@ requirement and \emph{not} what a clinical basal test would return.
 \subsection{A negative result, and an attempt to explain it}
 
 Individual subjects show real circadian structure --- peak-to-trough ratios up
-to 2.45 after capping --- but \textbf{the phase does not align across
-subjects}. The cohort median profile is consequently almost flat: about 1.03 to
+to 2.34 after capping, with a median of 1.46 --- but \textbf{the phase does
+not align across subjects}. The cohort median profile is consequently almost flat: about 1.03 to
 1.04 overnight, a trough of 0.93 around 18:00, roughly 1.12 peak to trough.
 
 The careful statement is not that there is no population dawn phenomenon, but
@@ -1564,10 +1845,12 @@ Section~\ref{sec:pump}.}
         absence of food, which is what makes a correction window
         unverifiable; Section~\ref{sec:s23} works through the subject where
         that assumption fails completely.
-  \item \textbf{Meal composition is not recorded.} Fat and protein delay gastric
-        emptying substantially, but the dataset carries only grams of
-        carbohydrate, so a fixed kernel shape per subject is the most the data
-        support.
+  \item \textbf{Meal composition is not recorded.} Fat, protein and glycemic
+        index all move the carbohydrate peak time substantially
+        \citep{louie2012,smart2013,bell2015}, but the dataset carries only
+        grams of carbohydrate, so there is nothing to condition $p_c$ on and a
+        single fixed kernel shape is the most the data support. See
+        Section~\ref{sec:shapes}.
   \item \textbf{Extended and dual-wave boluses are treated as immediate.} About
         100 rows dataset-wide carry an \code{Extended} bolus type whose
         delivery is spread over time; they are currently modelled as a single
@@ -1594,10 +1877,16 @@ Section~\ref{sec:pump}.}
         \emph{level} of the gains is estimated from glucose; the ratio should
         not be cited as independent evidence about a subject's
         insulin-to-carbohydrate ratio.
-  \item \textbf{Four subjects are not described by the model.} Held-out skill
-        is negative for subjects 16 and 17 and marginal for 12 and 22. Cohort
-        medians conceal this, and the per-subject figures should be consulted
-        before applying the model to any individual record.
+  \item \textbf{Six subjects are not described by the model.} Held-out skill
+        is negative for subjects 12, 16 and 22, and marginal for 25, 4 and
+        17. Cohort medians conceal this, and the per-subject figures should be
+        consulted before applying the model to any individual record.
+  \item \textbf{The two response shapes are assumptions, not measurements.}
+        They are set from the literature (Section~\ref{sec:shapes}), and the
+        absolute gains are conditional on them: over the plausible band the
+        median $\kappa$ moves by a factor of 1.75 and the median $\sigma$ by
+        1.64. The sweep that establishes this is shipped, but no interval on
+        the gains accounts for it.
   \item \textbf{The prior strength itself is a free choice.} It was set by
         balancing recovery of the observed ratio against loss of skill, not by
         cross-validation, and no sensitivity analysis over it accompanies the
@@ -1633,6 +1922,24 @@ store rather than silently reading absent fields.
 \begin{thebibliography}{9}
 \small
 
+\bibitem[Bell et al.(2015)]{bell2015}
+K.~J. Bell, C.~E. Smart, G.~M. Steil, J.~C. Brand-Miller, B.~King, and
+  H.~A. Wolpert.
+\newblock Impact of fat, protein, and glycemic index on postprandial glucose
+  control in type 1 diabetes: implications for intensive diabetes management
+  in the continuous glucose monitoring era.
+\newblock \emph{Diabetes Care}, 38(6):1008--1015, 2015.
+\newblock \doi{10.2337/dc15-0100}.
+
+\bibitem[Cengiz et al.(2010)]{cengiz2010}
+E.~Cengiz, J.~L. Swan, W.~V. Tamborlane, G.~M. Steil, A.~T. Steffen, and
+  S.~A. Weinzimer.
+\newblock Is an automatic pump suspension feature safe for children with type~1
+  diabetes? Early pharmacokinetic and pharmacodynamic effects of mixing lispro
+  with glargine insulin.
+\newblock \emph{Diabetes Care}, 33(5):1009--1011, 2010.
+\newblock \doi{10.2337/dc09-1746}.
+
 \bibitem[Dalla Man et al.(2007)]{dallaman2007}
 C.~Dalla Man, R.~A. Rizza, and C.~Cobelli.
 \newblock Meal simulation model of the glucose-insulin system.
@@ -1666,6 +1973,39 @@ S.~Khamesian, A.~Arefeen, B.~M. Thompson, A.~Grando, and H.~Ghasemzadeh.
 \newblock {AZT1D}: A real-world dataset for type 1 diabetes.
 \newblock Mendeley Data, V1, 2025.
 \newblock \doi{10.17632/gk9m674wcx.1}.
+
+\bibitem[Louie et al.(2012)]{louie2012}
+J.~C.~Y. Louie, T.~P. Markovic, G.~P. Ross, D.~Foote, and J.~C. Brand-Miller.
+\newblock Timing of peak blood glucose after breakfast meals of different
+  glycemic index in women with gestational diabetes.
+\newblock \emph{Nutrients}, 5(1):1--9, 2012.
+\newblock \doi{10.3390/nu5010001}.
+
+\bibitem[Mudaliar et al.(1999)]{mudaliar1999}
+S.~R. Mudaliar, F.~A. Lindberg, M.~Joyce, P.~Beerdsen, P.~Strange, A.~Lin, and
+  R.~R. Henry.
+\newblock Insulin aspart ({B28} asp-insulin): a fast-acting analog of human
+  insulin --- absorption kinetics and action profile compared with regular
+  human insulin in healthy nondiabetic subjects.
+\newblock \emph{Diabetes Care}, 22(9):1501--1506, 1999.
+\newblock \doi{10.2337/diacare.22.9.1501}.
+
+\bibitem[Pieber et al.(2019)]{pieber2019}
+T.~R. Pieber, E.~Svehlikova, M.~Mursic, T.~Esterl, L.~Wargenau, H.~Haahr,
+  T.~Hvolris, and T.~Heise.
+\newblock Fast-acting insulin aspart in people with type~2 diabetes: earlier
+  onset and greater initial exposure and glucose-lowering effect compared with
+  insulin aspart.
+\newblock \emph{Diabetes, Obesity and Metabolism}, 21(9):2068--2075, 2019.
+\newblock \doi{10.1111/dom.13767}.
+
+\bibitem[Smart et al.(2013)]{smart2013}
+C.~E. Smart, K.~Evans, S.~M. O'Connell, P.~McElduff, P.~E. Lopez, T.~W. Jones,
+  E.~A. Davis, and B.~R. King.
+\newblock Both dietary protein and fat increase postprandial glucose excursions
+  in children with type~1 diabetes, and the effect is additive.
+\newblock \emph{Diabetes Care}, 36(12):3897--3902, 2013.
+\newblock \doi{10.2337/dc13-1195}.
 
 \bibitem[Walsh and Roberts(2011)]{walsh2011}
 J.~Walsh and R.~Roberts.
@@ -1754,9 +2094,12 @@ The definitions below describe how terms are used in this analysis.
         fits.
   \item[Open-loop insulin delivery] Delivery without automatic adjustment in
         response to current glucose, as opposed to AID control.
+  \item[Hyperparameter] A value set by the analyst rather than estimated from
+        the data. Here: the two response peak times $p_c$ and $p_i$, taken
+        from clamp and tracer studies (Section~\ref{sec:shapes}).
   \item[Peak time] The time from delivery to the maximum \emph{rate} of a
-        dose's modelled action; it is a fitted shape parameter, not the time
-        when all action is complete.
+        dose's modelled action, not the time when all action is complete. It
+        is a hyperparameter, not a fitted value.
   \item[Prior] An added constraint on the fit. Here it favours
         $\kappa/\sigma\approx1/\mathrm{ICR}$, so the gain ratio partly
         reflects the subject's existing bolusing practice.
@@ -1776,7 +2119,9 @@ The definitions below describe how terms are used in this analysis.
         day, expressed in U/day and used for rule-of-thumb reference values.
   \item[Variable projection] Fitting method that solves the gains by bounded
         linear least squares for each trial pair of response peak times, then
-        searches only over those peak times.
+        searches only over those peak times. Available via
+        \code{--fit-shapes}, but not used by the reported fits, which hold the
+        peak times fixed and so need only the linear solve.
   \item[Window (trajectory)] A segment of CGM observations after an anchor,
         together with doses still acting from before it and doses delivered
         during it. Meal, correction, and quiet windows are fitted jointly.

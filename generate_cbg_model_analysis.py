@@ -52,9 +52,20 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--insulin-peak-minutes", type=float, default=None, metavar="MINUTES",
         help=(
-            "Override the fitted insulin action peak for this plot only. The "
+            "Override the insulin action peak for this plot only. It is a "
+            "hyperparameter of the model rather than a fitted value (see "
+            "cbg_model_analysis.INSULIN_PEAK_PRESETS), so overriding it here "
+            "asks a what-if question rather than contradicting the fit. The "
             "cumulative response curve has no hard end, so this single peak "
             "time replaces the old separate action/IOB durations."
+        ),
+    )
+    parser.add_argument(
+        "--carb-peak-minutes", type=float, default=None, metavar="MINUTES",
+        help=(
+            "Override the carbohydrate appearance peak for this plot only -- "
+            "the companion hyperparameter, useful for showing what a faster "
+            "or slower meal would have looked like."
         ),
     )
     return parser.parse_args()
@@ -84,6 +95,10 @@ def main() -> None:
         if args.insulin_peak_minutes <= 0:
             raise SystemExit("--insulin-peak-minutes must be positive.")
         parameters = replace(parameters, insulin_peak_minutes=args.insulin_peak_minutes)
+    if args.carb_peak_minutes is not None:
+        if args.carb_peak_minutes <= 0:
+            raise SystemExit("--carb-peak-minutes must be positive.")
+        parameters = replace(parameters, food_peak_minutes=args.carb_peak_minutes)
     data = add_iob_column(load_patient_data(data_dir, args.patient), parameters)
     selected_date = parse_date(args.date)
     day = data[data["date"].eq(selected_date)]

@@ -24,7 +24,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from cbg_model_analysis import (  # noqa: E402
+    CARB_PEAK_PRESETS,
     CARB_RESPONSE_ORDER,
+    INSULIN_PEAK_PRESETS,
     INSULIN_RESPONSE_ORDER,
     GlucoseResponseParameters,
     ResponseWindow,
@@ -36,6 +38,7 @@ from cbg_model_analysis import (  # noqa: E402
     post_meal_model_predictions,
     predict_window,
     remaining_fraction,
+    resolve_peak_minutes,
     response_fraction,
     response_rate,
 )
@@ -209,15 +212,31 @@ def test_net_effect_persists_rather_than_returning_to_baseline() -> None:
 
 
 def test_matched_meal_and_bolus_roughly_cancel() -> None:
-    """With gains in the rules-of-500/1800 ratio, a correctly dosed meal returns near baseline."""
+    """With gains in the rules-of-500/1800 ratio, a correctly dosed meal returns near baseline.
+
+    The cancellation is exact only once *both* kernels have finished, which
+    is why the long horizon carries the tight tolerance.  Insulin peaks at
+    100 minutes against carbohydrate's 40 and has a third compartment, so it
+    is still some way from complete at the end of a 240-minute window and the
+    trace has not yet come all the way back.  That residual tail is the
+    model's honest account of a meal bolus outlasting its meal, not an error
+    -- so the 240-minute check asks only that the excursion has mostly
+    closed, and the convergence claim is tested where it actually holds.
+    """
     icr = 12.5  # grams per unit
     parameters = GlucoseResponseParameters(
         carb_sensitivity=3.6, insulin_sensitivity=3.6 * icr
     )
     window = _window(carbs=50.0, user_units=50.0 / icr)
     trace = predict_window(window, parameters)
-    assert trace.max() > 150.0 + 20.0  # a real excursion on the way
-    assert abs(float(trace[-1]) - 150.0) < 15.0  # but it comes back
+    peak = float(trace.max())
+    assert peak > 150.0 + 20.0  # a real excursion on the way
+    # Most of the way back by the end of the fitting window...
+    assert abs(float(trace[-1]) - 150.0) < 0.4 * (peak - 150.0)
+    # ...and all the way back once both kernels are complete.
+    settled = predict_window(_window(carbs=50.0, user_units=50.0 / icr, minutes=900.0),
+                             parameters)
+    assert abs(float(settled[-1]) - 150.0) < 2.0
 
 
 def test_design_matrix_is_linear_in_the_gains() -> None:
@@ -342,17 +361,108 @@ def _synthetic_subject(
 
 
 def test_fitter_recovers_known_parameters() -> None:
-    """End-to-end check that the decomposition is identifiable in principle."""
+    """End-to-end check that the decomposition is identifiable in principle.
+
+    ``fit_shapes=True`` is deliberate: the shapes are hyperparameters in
+    normal use, so without it this test would be asserting that two constants
+    equal themselves rather than that the search can find them.  The point
+    here is that the model is identifiable *given clean data* -- the real
+    records are the problem, not the estimator.
+    """
     truth_carb, truth_insulin, icr = 3.0, 36.0, 12.0
     data = _synthetic_subject(truth_carb, truth_insulin, icr)
     parameters, metadata = fit_glucose_response_parameters(
-        data, icr_prior_strength=0.0, multistart=True
+        data, icr_prior_strength=0.0, multistart=True, fit_shapes=True
     )
     assert metadata["metrics_after"]["skill_vs_flat"] > 0.5
     assert abs(parameters.carb_sensitivity - truth_carb) / truth_carb < 0.25
     assert abs(parameters.insulin_sensitivity - truth_insulin) / truth_insulin < 0.25
     assert abs(parameters.food_peak_minutes - 45.0) < 20.0
     assert abs(parameters.insulin_peak_minutes - 90.0) < 35.0
+
+
+def test_shapes_are_held_at_their_hyperparameter_values() -> None:
+    """The default fit must not move the two peak times at all.
+
+    This is the whole point of making them hyperparameters: a reader who sets
+    ``p_c`` and ``p_i`` must get back exactly what they set, so that the
+    numbers in the record are a setting they chose rather than a search
+    result that happens to resemble one.
+    """
+    data = _synthetic_subject(3.0, 36.0, 12.0)
+    parameters, metadata = fit_glucose_response_parameters(
+        data, carb_peak="slow", insulin_peak=123.0
+    )
+    assert parameters.food_peak_minutes == CARB_PEAK_PRESETS["slow"]
+    assert parameters.insulin_peak_minutes == 123.0
+    assert metadata["response_shapes"]["source"] == "literature"
+    assert metadata["response_shapes"]["carb_preset"] == "slow"
+    # An explicit number matches no preset, and must not be labelled as one.
+    assert metadata["response_shapes"]["insulin_preset"] is None
+    # No shape is searched, so none can be reported as resting on a bound.
+    assert not [
+        name
+        for name in metadata["identifiability"]["parameters_at_bounds"]
+        if name.endswith("_minutes")
+    ]
+    assert metadata["fitted_parameters"] == list(GAIN_NAMES[:3])
+
+
+def test_peak_presets_resolve_names_and_numbers() -> None:
+    assert resolve_peak_minutes("rapid", INSULIN_PEAK_PRESETS) == (
+        INSULIN_PEAK_PRESETS["rapid"]
+    )
+    assert resolve_peak_minutes("ultra-rapid", INSULIN_PEAK_PRESETS) == (
+        INSULIN_PEAK_PRESETS["ultra_rapid"]
+    )
+    assert resolve_peak_minutes("75", CARB_PEAK_PRESETS) == 75.0
+    assert resolve_peak_minutes(75, CARB_PEAK_PRESETS) == 75.0
+    for bad in ("sluggish", "0", -5.0):
+        try:
+            resolve_peak_minutes(bad, CARB_PEAK_PRESETS)
+        except ValueError:
+            pass
+        else:  # pragma: no cover - the assertion below reports it
+            raise AssertionError(f"{bad!r} should not resolve to a peak time")
+
+
+def test_insulin_peak_changes_the_fitted_insulin_gain() -> None:
+    """The hyperparameter is load-bearing, and the fit must show that.
+
+    Deliberately a magnitude claim, not a direction one.  The gain is largest
+    where the kernel's timing best matches the data and falls away on either
+    side, so it is single-humped in the peak time rather than monotone --- see
+    the sweep in ``doc/scripts/shape_sensitivity_check.py``.  What matters for
+    the documentation is only that the choice moves the answer materially; a
+    direction assertion would be testing which side of the hump these two
+    particular values happen to land on.
+    """
+    data = _synthetic_subject(3.0, 36.0, 12.0)
+
+    def fit_at(peak: float) -> tuple[float, float, float]:
+        fitted, metadata = fit_glucose_response_parameters(
+            data, icr_prior_strength=0.0, insulin_peak=peak
+        )
+        return (
+            fitted.carb_sensitivity,
+            fitted.insulin_sensitivity,
+            metadata["metrics_after"]["rmse"],
+        )
+
+    fast, truth, slow = fit_at(70.0), fit_at(90.0), fit_at(160.0)
+
+    # The gain that moves most is the CARBOHYDRATE one, which is the
+    # collinearity of the whole analysis showing through: mistiming the
+    # insulin column is compensated by re-weighting the carbohydrate column
+    # it is nearly proportional to.  Here 3.06 against 2.05 mg/dL/g.
+    assert min(fast[0], slow[0]) > 0.0
+    assert max(fast[0], slow[0]) / min(fast[0], slow[0]) > 1.3
+
+    # The true shape fits best, which is what makes the sweep in
+    # doc/scripts/shape_sensitivity_check.py a meaningful thing to run: on
+    # clean data the residual does locate the shape, and it is only on the
+    # real records that the surface goes flat.
+    assert truth[2] < min(fast[2], slow[2])
 
 
 def test_carb_ratio_estimate_recovers_the_dosing_rule() -> None:

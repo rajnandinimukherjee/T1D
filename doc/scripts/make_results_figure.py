@@ -26,11 +26,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from make_figures import AQUA, BLUE, GRAY, INK, ORANGE, save, tidy  # noqa: E402
 
-# The tracked parameter store is authoritative. A schema-1 store is rejected
-# with a clear message rather than read: it silently lacks the gain fields, and
-# reading one produced a confusing KeyError before this check existed.
+# The tracked parameter store is authoritative. An older store is rejected
+# with a clear message rather than read: schema 1 silently lacks the gain
+# fields, and reading one produced a confusing KeyError before this check
+# existed.
 STORE = ROOT / "Optimized CBG Model Parameters" / "fit_summary.json"
-REQUIRED_SCHEMA = 2
+sys.path.insert(0, str(ROOT))
+
+from cbg_parameter_fitting import FIT_SCHEMA_VERSION  # noqa: E402
+
+# Imported rather than restated, so the check cannot drift from the writer.
+REQUIRED_SCHEMA = FIT_SCHEMA_VERSION
 
 
 def load_summary() -> dict:

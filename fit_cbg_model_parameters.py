@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
 """Fit patient-specific CBG response parameters from every available day.
 
+The two response shapes -- where the carbohydrate appearance rate and the
+insulin action rate peak -- are hyperparameters, set from the literature and
+held fixed.  ``--carb-peak`` and ``--insulin-peak`` change them;
+``--fit-shapes`` searches for them instead, which is how the previous version
+of this script behaved and is not recommended.  See the comment on
+``CARB_PEAK_PRESETS`` in cbg_model_analysis.py.
+
 Examples:
     python3 fit_cbg_model_parameters.py
     python3 fit_cbg_model_parameters.py --patient 6
     python3 fit_cbg_model_parameters.py --patient 6 --icr-prior-strength 0
+    python3 fit_cbg_model_parameters.py --carb-peak slow --insulin-peak 120
 """
 
 from __future__ import annotations
@@ -15,7 +23,13 @@ import json
 from pathlib import Path
 
 try:  # Support both ``python AZTID/...`` and module use.
-    from .cbg_model_analysis import WindowSelection
+    from .cbg_model_analysis import (
+        CARB_PEAK_PRESETS,
+        INSULIN_PEAK_PRESETS,
+        GlucoseResponseParameters,
+        WindowSelection,
+        resolve_peak_minutes,
+    )
     from .cbg_parameter_fitting import (
         FIT_SCHEMA_VERSION,
         PARAMETER_STORE_NAME,
@@ -28,7 +42,13 @@ try:  # Support both ``python AZTID/...`` and module use.
     )
     from .patient_data import load_patient_data
 except ImportError:  # pragma: no cover - exercised when run as a file.
-    from cbg_model_analysis import WindowSelection
+    from cbg_model_analysis import (
+        CARB_PEAK_PRESETS,
+        INSULIN_PEAK_PRESETS,
+        GlucoseResponseParameters,
+        WindowSelection,
+        resolve_peak_minutes,
+    )
     from cbg_parameter_fitting import (
         FIT_SCHEMA_VERSION,
         PARAMETER_STORE_NAME,
@@ -78,6 +98,34 @@ def parse_args() -> argparse.Namespace:
             "sensitivity, so expect the two to become harder to tell apart."
         ),
     )
+    defaults = GlucoseResponseParameters()
+    parser.add_argument(
+        "--carb-peak", default=None, metavar="PRESET|MINUTES",
+        help=(
+            "Where the carbohydrate appearance rate peaks: one of "
+            + "/".join(f"{k} ({v:.0f} min)" for k, v in CARB_PEAK_PRESETS.items())
+            + f", or a number of minutes. Default: {defaults.food_peak_minutes:.0f}. "
+            "This is a hyperparameter, not a fitted value."
+        ),
+    )
+    parser.add_argument(
+        "--insulin-peak", default=None, metavar="PRESET|MINUTES",
+        help=(
+            "Where the insulin action rate peaks, measured from delivery: one of "
+            + "/".join(f"{k} ({v:.0f} min)" for k, v in INSULIN_PEAK_PRESETS.items())
+            + f", or a number of minutes. Default: {defaults.insulin_peak_minutes:.0f}. "
+            "This is a hyperparameter, not a fitted value."
+        ),
+    )
+    parser.add_argument(
+        "--fit-shapes", action="store_true",
+        help=(
+            "Search for the two peak times instead of taking them from the "
+            "literature. Not recommended: both are properties of a meal or a "
+            "delivery occasion rather than of a subject, and the search pinned "
+            "a quarter of the cohort against its bounds."
+        ),
+    )
     parser.add_argument(
         "--icr-prior-strength", type=float, default=8.0, metavar="WEIGHT",
         help=(
@@ -122,6 +170,17 @@ def main() -> None:
         raise SystemExit("--icr-prior-strength must not be negative.")
     if args.holdout_every < 2:
         raise SystemExit("--holdout-every must be at least 2.")
+    try:
+        carb_peak = (
+            None if args.carb_peak is None
+            else resolve_peak_minutes(args.carb_peak, CARB_PEAK_PRESETS)
+        )
+        insulin_peak = (
+            None if args.insulin_peak is None
+            else resolve_peak_minutes(args.insulin_peak, INSULIN_PEAK_PRESETS)
+        )
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
 
     data_dir = args.data_dir.resolve()
     parameters_dir = (args.parameters_dir or data_dir / PARAMETER_STORE_NAME).resolve()
@@ -143,6 +202,9 @@ def main() -> None:
                 max_nfev=args.max_nfev,
                 multistart=not args.no_multistart,
                 use_reversion=args.use_reversion,
+                carb_peak=carb_peak,
+                insulin_peak=insulin_peak,
+                fit_shapes=args.fit_shapes,
             )
             record: dict[str, object] = {
                 "schema_version": FIT_SCHEMA_VERSION,
@@ -186,8 +248,9 @@ def main() -> None:
             "parameters_file": path.name,
             "carb_sensitivity": record["parameters"]["carb_sensitivity"],
             "insulin_sensitivity": record["parameters"]["insulin_sensitivity"],
-            "metrics_after": record.get("metrics_after"),
+                "metrics_after": record.get("metrics_after"),
             "holdout_test": (record.get("holdout") or {}).get("test"),
+            "response_shapes": record.get("response_shapes"),
             "identifiability": record.get("identifiability"),
         })
 
@@ -210,6 +273,21 @@ def main() -> None:
                         "icr_prior_strength": args.icr_prior_strength,
                         "use_reversion": args.use_reversion,
                         "holdout_every": args.holdout_every,
+                        # The shapes are a setting of the run, not a result of
+                        # it, so they belong here beside the window selection.
+                        "response_shapes": {
+                            "source": "fitted" if args.fit_shapes else "literature",
+                            "food_peak_minutes": (
+                                carb_peak
+                                if carb_peak is not None
+                                else GlucoseResponseParameters().food_peak_minutes
+                            ),
+                            "insulin_peak_minutes": (
+                                insulin_peak
+                                if insulin_peak is not None
+                                else GlucoseResponseParameters().insulin_peak_minutes
+                            ),
+                        },
                     },
                     "subjects": records,
                 }),

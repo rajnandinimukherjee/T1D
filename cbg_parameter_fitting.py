@@ -52,6 +52,8 @@ import pandas as pd
 
 try:  # Support both ``python AZTID/...`` and module use.
     from .cbg_model_analysis import (
+        CARB_PEAK_PRESETS,
+        INSULIN_PEAK_PRESETS,
         FlatDesign,
         GlucoseResponseParameters,
         ResponseWindow,
@@ -60,9 +62,12 @@ try:  # Support both ``python AZTID/...`` and module use.
         design_columns,
         extract_windows,
         flatten_windows,
+        resolve_peak_minutes,
     )
 except ImportError:  # pragma: no cover - exercised when run as a file.
     from cbg_model_analysis import (
+        CARB_PEAK_PRESETS,
+        INSULIN_PEAK_PRESETS,
         FlatDesign,
         GlucoseResponseParameters,
         ResponseWindow,
@@ -71,6 +76,7 @@ except ImportError:  # pragma: no cover - exercised when run as a file.
         design_columns,
         extract_windows,
         flatten_windows,
+        resolve_peak_minutes,
     )
 
 
@@ -78,7 +84,12 @@ PARAMETER_STORE_NAME = "Optimized CBG Model Parameters"
 
 # Version 2 changed the model structure (cumulative rather than transient
 # response curves) and the parameter set, so version 1 files cannot be read.
-FIT_SCHEMA_VERSION = 2
+# Version 3 moved the two response shapes out of the fitted set and into
+# hyperparameters read from the literature, so a version-2 record's
+# ``food_peak_minutes`` and ``insulin_peak_minutes`` mean something different
+# -- a search result rather than a setting -- and its gains were fitted
+# against different kernels.
+FIT_SCHEMA_VERSION = 3
 
 SHAPE_NAMES = ("food_peak_minutes", "insulin_peak_minutes", "reversion_tau_minutes")
 GAIN_NAMES = (
@@ -89,9 +100,11 @@ GAIN_NAMES = (
 )
 
 # Shape bounds span the physiological literature generously: Hovorka reports
-# t_max,G of 40 minutes for carbohydrate, and rapid-analogue action peaks are
-# conventionally 60-90 minutes, but mixed real-world meals and varied sites
-# push both wider.
+# t_max,G of 40 minutes for carbohydrate, and clamp studies put rapid-analogue
+# t(GIR_max) between 94 and 145 minutes depending on the site, but mixed
+# real-world meals and varied sites push both wider.  These bounds apply only
+# when ``fit_shapes=True``; by default the shapes are hyperparameters and
+# never enter the search, so they cannot land on a bound at all.
 SHAPE_LOWER = np.array([15.0, 20.0, 60.0])
 SHAPE_UPPER = np.array([180.0, 300.0, 480.0])
 
@@ -114,9 +127,11 @@ _SHAPE_STARTS = tuple(
 )
 
 # With the reversion term off, its time constant is unidentified, so it is
-# held at its default instead of being searched over.
+# held at its default instead of being searched over.  These apply only under
+# ``fit_shapes=True``; the default frees nothing and solves the gains alone.
 _FREE_SHAPES_WITH_REVERSION = (0, 1, 2)
 _FREE_SHAPES_WITHOUT_REVERSION = (0, 1)
+_NO_FREE_SHAPES: tuple[int, ...] = ()
 
 # Plausible range for a carbohydrate ratio read off the subject's own dosing,
 # in grams per unit.  Values outside it indicate a units problem rather than
@@ -126,6 +141,24 @@ _CARB_RATIO_BOUNDS = (1.0, 40.0)
 
 class InsufficientMealDataError(ValueError):
     """Raised when a subject has no usable anchored CGM trajectories."""
+
+
+@dataclass(frozen=True)
+class _DirectSolve:
+    """Stands in for an optimiser result when no shape is being searched.
+
+    With the shapes held at their hyperparameter values the fit is a single
+    bounded linear solve, so there is no iteration to report.  Giving it the
+    same attribute names as a ``scipy`` result keeps one reporting path
+    instead of branching through the metadata assembly.
+    """
+
+    cost: float
+    success: bool = True
+    nfev: int = 0
+    message: str = (
+        "shapes held at their hyperparameter values; gains solved in closed form"
+    )
 
 
 @dataclass(frozen=True)
@@ -461,8 +494,34 @@ def fit_glucose_response_parameters(
     max_nfev: int = 200,
     multistart: bool = True,
     use_reversion: bool = False,
+    carb_peak: str | float | None = None,
+    insulin_peak: str | float | None = None,
+    fit_shapes: bool = False,
 ) -> tuple[GlucoseResponseParameters, dict[str, Any]]:
-    """Fit one subject's response parameters by variable projection.
+    """Fit one subject's response gains, with the response shapes held fixed.
+
+    ``carb_peak`` and ``insulin_peak`` are the model's two hyperparameters:
+    where the carbohydrate appearance rate and the insulin action rate peak,
+    in minutes.  Each takes a preset name (``"fast"``/``"mixed"``/``"slow"``,
+    ``"ultra_rapid"``/``"rapid"``/``"regular"``) or an explicit number, and
+    defaults to the literature value in ``CARB_PEAK_PRESETS`` and
+    ``INSULIN_PEAK_PRESETS``.  They are **not** fitted.
+
+    Setting ``fit_shapes=True`` restores the previous behaviour and searches
+    over them.  It is off by default for two reasons.  Both shapes are
+    properties of an occasion -- what was eaten, which infusion site, how old
+    the set was -- while the fit pools every window a subject has, so what it
+    would estimate is an average over a distribution the record cannot
+    resolve.  And in practice the search did not return physiology: across
+    the 25 subjects it pinned the carbohydrate peak at its 15-minute floor
+    for five of them and drove it to 174 minutes for another, which is the
+    optimiser soaking up residual along the carbohydrate-insulin ridge.
+    Holding the shapes fixed moves that uncertainty out of the parameter
+    values, where it was invisible, and into a hyperparameter the reader can
+    see and vary.
+
+    With the shapes fixed and reversion off, the whole fit collapses to one
+    bounded linear solve: there is no nonlinear search left.
 
     ``use_reversion`` adds a term for glucose drifting back toward the
     subject's usual level.  It is **off by default**, and that is a deliberate
@@ -491,12 +550,31 @@ def fit_glucose_response_parameters(
     if icr_prior_strength < 0:
         raise ValueError("icr_prior_strength must not be negative")
 
-    prepared = prepare_fit_data(data, selection)
-    template = GlucoseResponseParameters(
-        post_meal_window_minutes=prepared.selection.post_meal_window_minutes
+    defaults = GlucoseResponseParameters()
+    food_peak = (
+        defaults.food_peak_minutes
+        if carb_peak is None
+        else resolve_peak_minutes(carb_peak, CARB_PEAK_PRESETS)
+    )
+    insulin_peak_minutes = (
+        defaults.insulin_peak_minutes
+        if insulin_peak is None
+        else resolve_peak_minutes(insulin_peak, INSULIN_PEAK_PRESETS)
     )
 
-    free = _FREE_SHAPES_WITH_REVERSION if use_reversion else _FREE_SHAPES_WITHOUT_REVERSION
+    prepared = prepare_fit_data(data, selection)
+    template = GlucoseResponseParameters(
+        post_meal_window_minutes=prepared.selection.post_meal_window_minutes,
+        food_peak_minutes=food_peak,
+        insulin_peak_minutes=insulin_peak_minutes,
+    )
+
+    if not fit_shapes:
+        free = _NO_FREE_SHAPES
+    elif use_reversion:
+        free = _FREE_SHAPES_WITH_REVERSION
+    else:
+        free = _FREE_SHAPES_WITHOUT_REVERSION
     fixed_shape = template.shape_vector
 
     def expand(free_values: np.ndarray) -> np.ndarray:
@@ -514,6 +592,18 @@ def fit_glucose_response_parameters(
         return weighted_residuals(source, parameters_at(shape, source), use_reversion)
 
     def run(source: PreparedFitData) -> tuple[np.ndarray, Any]:
+        if not free:
+            # Nothing to search: the shapes are given, so the gains are the
+            # whole fit and one linear solve answers it.
+            residuals = weighted_residuals(
+                source, parameters_at(fixed_shape, source), use_reversion
+            )
+                        # np.sum rather than ``residuals @ residuals``: the matmul fast
+            # path warns about overflow on long 1-D float arrays in some
+            # numpy builds, and the cost here is only ever reported.
+            return fixed_shape, _DirectSolve(
+                cost=0.5 * float(np.sum(np.square(residuals)))
+            )
         starts = _SHAPE_STARTS if multistart else (fixed_shape,)
         best_result = None
         best_cost = np.inf
@@ -642,8 +732,28 @@ def fit_glucose_response_parameters(
     else:
         status = "success"
 
+    # Which literature preset, if any, the hyperparameters correspond to.
+    # Recorded by name as well as by value so a reader of the JSON can see
+    # "rapid analogue" rather than having to recognise 100 minutes.
+    def preset_name(value: float, presets: dict[str, float]) -> str | None:
+        return next(
+            (name for name, minutes in presets.items() if np.isclose(value, minutes)),
+            None,
+        )
+
     metadata: dict[str, Any] = {
         "fit_status": status,
+        # The shapes are hyperparameters by default, so a record has to say
+        # whether its two peak times were read off the literature or searched
+        # for -- the numbers look identical either way, and they do not mean
+        # the same thing.
+        "response_shapes": {
+            "source": "fitted" if fit_shapes else "literature",
+            "food_peak_minutes": float(parameters.food_peak_minutes),
+            "insulin_peak_minutes": float(parameters.insulin_peak_minutes),
+            "carb_preset": preset_name(food_peak, CARB_PEAK_PRESETS),
+            "insulin_preset": preset_name(insulin_peak_minutes, INSULIN_PEAK_PRESETS),
+        },
         "unidentified_parameters": unidentified,
         # One human-readable list covering every reason a number in
         # "parameters" should not be taken at face value.  parameters_at_bounds
@@ -653,7 +763,7 @@ def fit_glucose_response_parameters(
         "gain_caveats": gain_caveats,
         "optimizer_message": str(result.message),
         "optimizer_evaluations": int(result.nfev),
-        "multistart_points": len(_SHAPE_STARTS) if multistart else 1,
+        "multistart_points": (len(_SHAPE_STARTS) if multistart else 1) if free else 0,
         "n_days": prepared.n_days,
         "n_windows": prepared.n_windows,
         "n_meal_windows": prepared.n_meal_windows,
@@ -704,6 +814,9 @@ def fit_glucose_response_parameters(
             "weighted pooled anchored-trajectory residuals; gains solved in closed "
             "form per shape (variable projection), shapes by bounded nonlinear "
             "least squares"
+            if fit_shapes
+            else "weighted pooled anchored-trajectory residuals; shapes held at "
+            "their hyperparameter values, gains by one bounded linear solve"
         ),
         "icr_prior_strength": icr_prior_strength,
         "use_reversion": use_reversion,

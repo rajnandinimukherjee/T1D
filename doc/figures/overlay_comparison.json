@@ -1,8 +1,9 @@
 {
  "patient": 6,
  "date": "2023-12-09",
- "lowest_default": 60.51013895282108,
- "lowest_fitted": 123.2969933327473,
- "fitted_carb_sensitivity": 1.8175113784645884,
- "fitted_insulin_sensitivity": 16.340811108560317
+ "lowest_default": 76.43026822639848,
+ "lowest_fitted": 123.19040852766796,
+ "lowest_observed": 91.0,
+ "fitted_carb_sensitivity": 2.4408722653567727,
+ "fitted_insulin_sensitivity": 21.942410900453496
 }

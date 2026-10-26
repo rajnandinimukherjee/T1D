@@ -1,8 +1,13 @@
-"""Fitted versus literature parameters, on one day, on one pair of axes.
+"""Fitted versus default gains, on one day, on one pair of axes.
 
 The pipeline's own daily renderer writes two separate full-day PNGs, which are
 unreadable side by side at page width. This draws the same comparison as a
 single focused panel so the difference is actually visible.
+
+Only the *gains* differ between the two curves. Both use the same response
+shapes, because those are hyperparameters now and the fit no longer moves
+them: the comparison is between the clinical rules of 500 and 1800 and what
+this subject's own record says, with the kernels held identical.
 
 Run from the repository root:
 
@@ -33,6 +38,7 @@ from cbg_model_analysis import (  # noqa: E402
     WindowSelection,
     post_meal_model_predictions,
 )
+from cbg_parameter_fitting import FIT_SCHEMA_VERSION  # noqa: E402
 from make_figures import AQUA, BLUE, GRAY, INK, ORANGE, save, tidy  # noqa: E402
 from patient_data import load_patient_data  # noqa: E402
 
@@ -48,8 +54,11 @@ def fitted_parameters(patient: int) -> GlucoseResponseParameters:
     """
     path = ROOT / "Optimized CBG Model Parameters" / f"Subject {patient}.json"
     record = json.loads(path.read_text())
-    if record.get("schema_version") != 2:
-        raise SystemExit(f"{path} is not a schema-2 record")
+    if record.get("schema_version") != FIT_SCHEMA_VERSION:
+        raise SystemExit(
+            f"{path} is not a schema-{FIT_SCHEMA_VERSION} record; re-run "
+            "fit_cbg_model_parameters.py"
+        )
     values = record["parameters"]
     fields = GlucoseResponseParameters.__dataclass_fields__
     return GlucoseResponseParameters(
@@ -84,7 +93,7 @@ def main() -> None:
     styles = {
         "default": (
             ORANGE, (0, (4, 2)),
-            f"literature values ($\\kappa$={default.carb_sensitivity:.1f}, "
+            f"rule-of-500/1800 gains ($\\kappa$={default.carb_sensitivity:.1f}, "
             f"$\\sigma$={default.insulin_sensitivity:.0f})",
         ),
         "fitted": (
@@ -115,8 +124,18 @@ def main() -> None:
             textcoords="offset points", fontsize=7.0, color=GRAY, va="top",
         )
 
+    # Computed, not asserted: the claim about where the default gains land is
+    # read off this run, so it cannot outlive the numbers that justified it.
+    observed_low = float(day["CGM"].min())
+    note = (
+        f"rule-of-500/1800 gains predict a low of {lowest['default']:.0f} mg/dL "
+        f"against the fit's {lowest['fitted']:.0f};\nthe day's observed low was "
+        f"{observed_low:.0f} mg/dL"
+    )
+    if lowest["default"] < 70.0:
+        note += ", below the 70 mg/dL threshold"
     ax.annotate(
-        f"literature values predict {lowest['default']:.0f} mg/dL,\nbelow the 70 mg/dL hypoglycaemia threshold",
+        note,
         (0.015, 0.03), xycoords="axes fraction", fontsize=7.2, color=ORANGE,
         ha="left", va="bottom",
     )
@@ -125,19 +144,20 @@ def main() -> None:
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     ax.xaxis.set_major_locator(mdates.HourLocator(interval=3))
     ax.set_title(
-        f"Subject {PATIENT}, {DATE}: the same model under two parameter sets",
+        f"Subject {PATIENT}, {DATE}: the same kernels under two sets of gains",
         loc="left",
     )
     ax.legend(loc="upper left", fontsize=7.4, ncol=1)
     save(fig, "fig_overlay_comparison.pdf")
 
-    print(f"  lowest prediction: literature {lowest['default']:.1f} mg/dL, "
-          f"fitted {lowest['fitted']:.1f} mg/dL")
+    print(f"  lowest prediction: default gains {lowest['default']:.1f} mg/dL, "
+          f"fitted {lowest['fitted']:.1f} mg/dL, observed {observed_low:.1f} mg/dL")
     result = {
         "patient": PATIENT,
         "date": DATE,
         "lowest_default": lowest["default"],
         "lowest_fitted": lowest["fitted"],
+        "lowest_observed": observed_low,
         "fitted_carb_sensitivity": fitted.carb_sensitivity,
         "fitted_insulin_sensitivity": fitted.insulin_sensitivity,
     }
