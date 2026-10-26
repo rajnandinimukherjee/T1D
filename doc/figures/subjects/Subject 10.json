@@ -1,5 +1,8 @@
 {
-  "fit_status": "success",
+  "caveats": [
+    "insulin_sensitivity_auto: pinned at a bound, so it is a constraint the fit ran into rather than a value the data determined"
+  ],
+  "fit_status": "partially_identified",
   "fitted_parameters": [
     "food_peak_minutes",
     "insulin_peak_minutes",
@@ -42,7 +45,14 @@
     "parameters_at_bounds": [
       "food_peak_minutes",
       "insulin_sensitivity_auto"
-    ]
+    ],
+    "sign_reversed_gains": [],
+    "unconstrained_gains": {
+      "carb_sensitivity": 3.025334545552138,
+      "insulin_sensitivity": 20.342140607314672,
+      "insulin_sensitivity_auto": -0.22934218396293155,
+      "reversion_fraction": 0.0
+    }
   },
   "metrics_after": {
     "mae": 35.15900848123947,

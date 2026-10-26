@@ -64,7 +64,12 @@ def main() -> None:
     summary = json.loads((FIGURES / "fit_summary.json").read_text())
     rows = []
     for subject in summary["subjects"]:
-        if subject["fit_status"] != "success":
+        # Select on whether *carb sensitivity* is usable, not on overall fit
+        # status: "partially_identified" also fires for a pinned nuisance
+        # gain, which says nothing about kappa.
+        value = subject.get("carb_sensitivity")
+        bounds = (subject.get("identifiability") or {}).get("parameters_at_bounds") or []
+        if value is None or "carb_sensitivity" in bounds:
             continue
         values = carb_entries(subject["patient"])
         if values.size < 20:

@@ -58,8 +58,20 @@ def figure_results() -> None:
     # Skill panels cover all 25 subjects, so they match the quoted cohort
     # figures; only the gains panel drops the subject whose carbohydrate
     # sensitivity is undetermined.
-    fitted = [s for s in subjects if s["fit_status"] == "success"]
-    excluded = [s for s in subjects if s["fit_status"] != "success"]
+    # The gains panel drops only subjects whose carbohydrate sensitivity is
+    # undetermined.  "partially_identified" is broader than that -- it fires
+    # for any caveat, including a merely pinned nuisance gain -- so using the
+    # status here would wrongly discard subjects whose kappa and sigma are
+    # sound.
+    def gains_usable(record: dict) -> bool:
+        value = record.get("carb_sensitivity")
+        if value is None:
+            return False
+        bounds = (record.get("identifiability") or {}).get("parameters_at_bounds") or []
+        return "carb_sensitivity" not in bounds
+
+    fitted = [s for s in subjects if gains_usable(s)]
+    excluded = [s for s in subjects if not gains_usable(s)]
     excluded_ids = {s["patient"] for s in excluded}
 
     carb = np.array([s["carb_sensitivity"] for s in fitted])

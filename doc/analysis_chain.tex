@@ -102,9 +102,10 @@ calling the shipped modules directly rather than by reimplementing them:
         from the fitted gains (Section~\ref{sec:pump}), with the CLI
         \code{derive\_pump\_settings.py}.
   \item \code{test\_cbg\_model.py} and \code{test\_cbg\_pump\_settings.py} ---
-        23 and 30 tests respectively, all passing at the time of writing.
+        26 and 30 tests respectively, all passing at the time of writing.
         Several verify claims made in this document and are cited where they
-        do.
+        do, including a synthetic reconstruction of the subject-23 pathology
+        of Section~\ref{sec:s23}.
 \end{itemize}
 
 \noindent
@@ -847,13 +848,25 @@ subject 16 ($-8.9\%$) and subject 17 ($-2.1\%$), and marginal for subject 12
 the model does not describe, and any cohort-level statement should say so
 rather than quoting the median alone.
 
-\paragraph{Subject 23 is not fitted.} It records no carbohydrate entries at
-all, so $\kappa$ is not merely imprecise but undetermined: there is no
-carbohydrate signal in the record from which to estimate it. The fitter returns
-a status of \code{partially\_identified} with an explicit list of unidentified
-parameters rather than a number. A zero printed in a parameter table for this
-subject would read as ``does not respond to food'', which is a statement the
-data cannot support in either direction.
+\paragraph{Three subjects carry caveats.} The fitter returns
+\code{partially\_}\allowbreak\code{identified} whenever any caveat applies to a
+fitted value, and attaches one plain sentence per caveat beside the parameters
+themselves rather than in a separate block. Three subjects trip it, and the
+reasons are not equivalent.
+
+For subjects 10 and 15 it is only the closed-loop gain
+$\sigma_{\mathrm{auto}}$ resting on a bound. That gain is a nuisance term and
+is not interpretable anyway (Section~\ref{sec:goal}), so their $\kappa$ and
+$\sigma$ are unaffected and both subjects are included everywhere in this
+document.
+
+Subject 23 is the substantive case. It records no carbohydrate entries at all,
+so $\kappa$ is not merely imprecise but undetermined --- there is no
+carbohydrate signal in the record from which to estimate it --- and its
+$\sigma$ is a clipped sign reversal. Section~\ref{sec:s23} works through why,
+because the reason generalises beyond this subject. A zero printed for either
+gain would read as ``does not respond'', which is a statement the data cannot
+support in either direction.
 
 \paragraph{The gains are systematically below the clinical rules.} Fitted
 carbohydrate sensitivity ranges from 0.48 to 4.97 mg/dL/g (median 1.55) and
@@ -892,7 +905,12 @@ entries, is likewise not significant ($\rho = -0.31$, $p = 0.14$).
 
 That is a null result from an underpowered test on a crude proxy, and it should
 be read as such: it neither supports regression dilution nor clears it, and
-24 subjects could not settle the question even with a better proxy.
+24 subjects could not settle the question even with a better proxy. The proxy
+is weak in a specific and statable way: rounding granularity measures the
+\emph{precision} of a carbohydrate entry, whereas the error that drives
+regression dilution is mostly \emph{accuracy} --- systematic over- or
+under-estimation of portion size. Someone who logs 60 g for a 95 g meal has a
+large error and perfect granularity, and this test cannot see them.
 Distinguishing the two mechanisms properly would need either open-loop records
 from the same subjects or an independent measure of carbohydrate-count error,
 and the dataset supplies neither.
@@ -1014,6 +1032,53 @@ pooled fit. (b) The same values against the number of correction windows
 available, on a log scale.}
 \label{fig:corrvalue}
 \end{figure}
+
+\subsection{When a correction window is not a correction window}
+\label{sec:s23}
+
+The result above is a reason to collect correction windows, not a guarantee
+that they are what they claim to be. A correction window is defined by the
+\emph{absence} of a carbohydrate entry near a user bolus --- and an absent
+entry can mean either that no food was eaten or that food was eaten and not
+logged. The two are indistinguishable in this data, and nothing in the window
+selection can tell them apart.
+
+Subject 23 is that failure in its purest form, and it is worth setting out
+because it is a caveat on the strategy rather than a quirk of one record. Over
+48 days the subject logs \textbf{386 user boluses totalling 513 units of
+insulin and not one gram of carbohydrate}. They are evidently eating. Every one
+of the 267 windows the extractor labelled ``correction'' for this subject is
+therefore a meal window with the meal missing, and the fit sees insulin
+delivered repeatedly just before glucose rises.
+
+The consequence is visible in the fitted gain. Solved without bounds, this
+subject's user-insulin sensitivity is $\boldsymbol{-5.77}$ mg/dL/U: the data,
+taken at face value, say that user boluses are followed by glucose going
+\emph{up}. The lower bound at zero clips that sign reversal to the $0.00$ that
+appears in Table~\ref{tab:parameters}. This is not collinearity --- the two
+insulin columns correlate at only $+0.07$ and the design's condition number is
+9.1 --- and it is not a small true sensitivity. It is a mislabelled regressor.
+
+Two lessons follow, and the second is the more general.
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{A gain clipped at a bound can hide a sign reversal}, which is a
+        much stronger statement than ``the estimate is imprecise''. A fit that
+        reports $0.00$ and a status of success has thrown away the information
+        that the data actively contradicted the model. The estimator now solves
+        the gains a second time without bounds and records the unconstrained
+        values, flagging any gain whose free estimate is negative by more than
+        its own standard error; such gains are marked $\ddagger$ in
+        Table~\ref{tab:parameters} rather than sharing the plain bound marker.
+  \item \textbf{The correction-window strategy assumes complete carbohydrate
+        logging}, and inherits whatever error there is in it. Subject 23 is the
+        extreme case where that assumption fails totally and is therefore easy
+        to spot. A subject who logs most meals but skips the occasional snack
+        fails in the same direction by a smaller amount, invisibly, and will
+        bias $\sigma$ downward without ever producing a diagnosable sign
+        reversal. The cohort-level gain reported above should be read with that
+        in mind.
+\end{enumerate}
 
 These numbers describe the \emph{conditioning} of the problem, not the accuracy
 of the answer. They say the data constrain $\sigma$ better when correction
@@ -1214,6 +1279,33 @@ and so are not refused, but clearing the bar by a fraction of a percent
 supports far less than clearing it comfortably, and the flag says so rather
 than leaving a reader to compare two numbers in different files.
 
+\paragraph{What the stage refuses on, and why it is not the fit status.}
+Refusal turns on \emph{the two gains this stage actually consumes}: a subject
+is refused when $\kappa$ or $\sigma$ is unidentified or pinned at a bound.
+Gating on the pooled fit's overall status instead would be both too strict and
+beside the point --- it briefly refused subjects 10 and 15, whose sensitivities
+are sound (20.37 and 14.10 mg/dL/U) and whose basal coverage is among the best
+in the cohort, over bounds hits on the carbohydrate peak time and the
+closed-loop gain, neither of which this stage re-solves or divides into.
+
+Everything else that was wrong with the underlying fit is reported as
+\code{subject\_level\_caveats} rather than used to drop the subject, because
+the hourly numbers carry no trace of it: a profile built on a carbohydrate
+kernel pinned at its shortest permitted peak time looks exactly like one that
+was not. Five subjects carry such caveats (10, 11, 14, 15 and 22). The three
+refusals are subjects 16 and 17 on held-out skill, and subject 23 on a
+carbohydrate sensitivity that is both unidentified and pinned
+(Section~\ref{sec:s23}).
+
+The general point is worth separating from the particular numbers. A single
+quality flag on a multi-parameter fit answers the question ``is anything wrong
+with this fit?'', whereas a consumer of two of its parameters needs the
+question ``is anything wrong with the parts I use?''. The same distinction
+applies to the figures in this document: Figure~\ref{fig:results}(c) plots the
+gains for 24 subjects rather than the 22 with a clean status, because the two
+subjects flagged only for a pinned nuisance gain have perfectly usable
+sensitivities.
+
 \subsection{The basal profile}
 
 \begin{equation}
@@ -1304,6 +1396,22 @@ swinging by $\pm 12$ mg/dL/h. Only the overnight-versus-dawn comparison carries
 the full 13 subjects and is meal-free enough to trust.
 \end{provisional}
 
+\subsection{A note on the output format}
+
+The store records one JSON file per subject plus a summary. Two conventions in
+it are worth knowing before trying to reproduce anything from it.
+
+The flat limit of the shrinkage ladder is, mathematically, an infinite penalty.
+It is written as \code{"shrinkage": null} with \code{"is\_flat\_limit": true}
+rather than as a numeric infinity: bare \code{Infinity} and \code{NaN} are what
+Python's \code{json} module emits by default but are not valid JSON, and a
+strict parser rejects the entire file rather than the offending field. An
+earlier version of the store had 22 of 26 files invalid for exactly this
+reason. Non-finite values are now serialised as null with boolean flags
+carrying the meaning, and the writer passes \code{allow\_nan=False} so that a
+violation fails at the point of writing rather than silently producing a file
+that only some readers can parse.
+
 \subsection{Scope of this stage}
 
 The hourly profiles this stage produces are a retrospective description of one
@@ -1368,7 +1476,10 @@ Section~\ref{sec:pump}.}
   \item \textbf{Carbohydrate entries are self-reported.} Both the amount and
         the timing are estimates made by the subject, and errors in them are
         indistinguishable from errors in $\kappa$. The model has no term for
-        this.
+        this. Worse, a \emph{missing} entry is indistinguishable from an
+        absence of food, which is what makes a correction window
+        unverifiable; Section~\ref{sec:s23} works through the subject where
+        that assumption fails completely.
   \item \textbf{Meal composition is not recorded.} Fat and protein delay gastric
         emptying substantially, but the dataset carries only grams of
         carbohydrate, so a fixed kernel shape per subject is the most the data

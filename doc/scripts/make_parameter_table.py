@@ -64,6 +64,15 @@ def main() -> None:
             missing_detail.append(patient)
 
         at_bounds_names = set(identifiability.get("parameters_at_bounds") or [])
+        # ``sign_reversed_gains`` distinguishes a gain clipped at zero whose
+        # unconstrained estimate is negative from one merely resting on a
+        # bound -- a stronger statement, and a different one. It appears only
+        # in later parameter stores; fall back to the plain bound marker.
+        reversed_names = set(
+            (detail or {}).get("identifiability", {}).get("sign_reversed_gains")
+            or identifiability.get("sign_reversed_gains")
+            or []
+        )
 
         def gain(name: str) -> str:
             # A parameter the fit could not identify gets a dash, never a
@@ -72,11 +81,14 @@ def main() -> None:
                 return "--"
             value = entry.get(name, parameters.get(name))
             cell = gain_cell(value, errors.get(name))
-            # A gain resting on its bound is a constraint, not a measurement.
-            # Subject 23's insulin sensitivity is the case that motivates this:
-            # it sits at zero with 267 correction windows available, which a
-            # bare "0.00" would misrepresent as a measured absence of response.
-            if name in at_bounds_names and cell != "--":
+            if cell == "--":
+                return cell
+            # A gain resting on its bound is a constraint, not a measurement;
+            # one clipped from a negative estimate is a sign reversal, which
+            # says the data disagree with the model's sign convention.
+            if name in reversed_names:
+                cell += r"$^{\ddagger}$"
+            elif name in at_bounds_names:
                 cell += r"$^{\ast}$"
             return cell
 
@@ -122,8 +134,10 @@ design condition number and $r_{{\kappa\sigma}}$ the correlation between the two
 gain estimates --- both measure how separable the effects were for that
 subject. $\dagger$ subject 23 records no carbohydrate, so $\kappa$ is
 undetermined rather than zero and is shown as a dash. $^{{\ast}}$ marks a gain
-resting on an optimiser bound: it is a constraint the fit ran into, not a value
-the data determined, and should not be read as a measurement.}}
+resting on an optimiser bound: a constraint the fit ran into, not a value the
+data determined. $^{{\ddagger}}$ marks a \emph{{sign reversal}} --- a gain clipped
+at zero whose unconstrained estimate is negative, meaning the data contradict
+the model's sign convention for that subject (Section~\ref{{sec:ident}}).}}
 \label{{tab:parameters}}
 \begin{{tabular}}{{@{{}}r rr ccc rr rr rr r@{{}}}}
 \toprule

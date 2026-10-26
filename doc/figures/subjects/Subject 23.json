@@ -1,4 +1,8 @@
 {
+  "caveats": [
+    "carb_sensitivity: no window in this record can inform it",
+    "insulin_sensitivity: unconstrained estimate is -5.77, clipped to its bound; the windows feeding it are probably mislabelled"
+  ],
   "fit_status": "partially_identified",
   "fitted_parameters": [
     "food_peak_minutes",
@@ -42,7 +46,16 @@
     "parameters_at_bounds": [
       "carb_sensitivity",
       "insulin_sensitivity"
-    ]
+    ],
+    "sign_reversed_gains": [
+      "insulin_sensitivity"
+    ],
+    "unconstrained_gains": {
+      "carb_sensitivity": 0.0,
+      "insulin_sensitivity": -5.770586518309043,
+      "insulin_sensitivity_auto": 95.04904084329003,
+      "reversion_fraction": 0.0
+    }
   },
   "metrics_after": {
     "mae": 41.80232588980288,

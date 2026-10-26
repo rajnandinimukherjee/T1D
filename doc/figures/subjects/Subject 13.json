@@ -1,4 +1,5 @@
 {
+  "caveats": [],
   "fit_status": "success",
   "fitted_parameters": [
     "food_peak_minutes",
@@ -39,7 +40,14 @@
     "insulin_sensitivity_ratio_auto_over_user": 3.8106489049995,
     "n_correction_windows": 0,
     "n_quiet_windows": 15,
-    "parameters_at_bounds": []
+    "parameters_at_bounds": [],
+    "sign_reversed_gains": [],
+    "unconstrained_gains": {
+      "carb_sensitivity": 1.397731158788843,
+      "insulin_sensitivity": 13.851733079948806,
+      "insulin_sensitivity_auto": 52.784091493452266,
+      "reversion_fraction": 0.0
+    }
   },
   "metrics_after": {
     "mae": 25.700962399212557,
