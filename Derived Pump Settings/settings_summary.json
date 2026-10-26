@@ -1,0 +1,64 @@
+{
+  "correction_factor_withheld": [
+    {
+      "patient": 1,
+      "reason": "fitted insulin sensitivity (1.4 to 2.1 mg/dL/U) leaves the plausible range [10, 150]; its reciprocal is the correction factor, so emitting one here would be unsafe. This is the signature of the carbohydrate/insulin collinearity collapsing both gains together, which leaves their ratio usable but neither gain usable alone."
+    },
+    {
+      "patient": 3,
+      "reason": "fitted insulin sensitivity (1.8 to 3.6 mg/dL/U) leaves the plausible range [10, 150]; its reciprocal is the correction factor, so emitting one here would be unsafe. This is the signature of the carbohydrate/insulin collinearity collapsing both gains together, which leaves their ratio usable but neither gain usable alone."
+    },
+    {
+      "patient": 5,
+      "reason": "fitted insulin sensitivity (7.2 to 15.7 mg/dL/U) leaves the plausible range [10, 150]; its reciprocal is the correction factor, so emitting one here would be unsafe. This is the signature of the carbohydrate/insulin collinearity collapsing both gains together, which leaves their ratio usable but neither gain usable alone."
+    },
+    {
+      "patient": 11,
+      "reason": "fitted insulin sensitivity (2.2 to 2.3 mg/dL/U) leaves the plausible range [10, 150]; its reciprocal is the correction factor, so emitting one here would be unsafe. This is the signature of the carbohydrate/insulin collinearity collapsing both gains together, which leaves their ratio usable but neither gain usable alone."
+    },
+    {
+      "patient": 12,
+      "reason": "fitted insulin sensitivity (9.0 to 14.3 mg/dL/U) leaves the plausible range [10, 150]; its reciprocal is the correction factor, so emitting one here would be unsafe. This is the signature of the carbohydrate/insulin collinearity collapsing both gains together, which leaves their ratio usable but neither gain usable alone."
+    },
+    {
+      "patient": 14,
+      "reason": "fitted insulin sensitivity (1.6 to 1.8 mg/dL/U) leaves the plausible range [10, 150]; its reciprocal is the correction factor, so emitting one here would be unsafe. This is the signature of the carbohydrate/insulin collinearity collapsing both gains together, which leaves their ratio usable but neither gain usable alone."
+    },
+    {
+      "patient": 20,
+      "reason": "fitted insulin sensitivity (3.7 to 3.7 mg/dL/U) leaves the plausible range [10, 150]; its reciprocal is the correction factor, so emitting one here would be unsafe. This is the signature of the carbohydrate/insulin collinearity collapsing both gains together, which leaves their ratio usable but neither gain usable alone."
+    },
+    {
+      "patient": 24,
+      "reason": "fitted insulin sensitivity (7.6 to 7.7 mg/dL/U) leaves the plausible range [10, 150]; its reciprocal is the correction factor, so emitting one here would be unsafe. This is the signature of the carbohydrate/insulin collinearity collapsing both gains together, which leaves their ratio usable but neither gain usable alone."
+    }
+  ],
+  "insulin_sensitivity_peak_to_trough_ratio": {
+    "max": 2.447,
+    "median": 1.464,
+    "min": 1.0,
+    "n": 22,
+    "note": "Ratio of the highest to the lowest hourly insulin sensitivity. A value near 1.0 means no diurnal structure survived shrinkage for that subject."
+  },
+  "median_hours_with_basal_estimate": 19,
+  "n_collapsed_to_flat_profile": 3,
+  "n_correction_factor_withheld": 8,
+  "n_derived": 22,
+  "n_refused": 3,
+  "n_subjects": 25,
+  "n_with_correction_factor": 14,
+  "refusals": [
+    {
+      "patient": 16,
+      "reason": "held-out skill against a flat line is -0.089, below the required 0.000: the subject-level model does not generalise, so an hour-of-day refinement of it would not either"
+    },
+    {
+      "patient": 17,
+      "reason": "held-out skill against a flat line is -0.021, below the required 0.000: the subject-level model does not generalise, so an hour-of-day refinement of it would not either"
+    },
+    {
+      "patient": 23,
+      "reason": "the subject-level fit reports a gain this stage depends on as unidentified: carb_sensitivity; the subject-level fit flags a gain this stage depends on: insulin_sensitivity: unconstrained estimate is -5.77, clipped to its bound; the windows feeding it are probably mislabelled"
+    }
+  ]
+}

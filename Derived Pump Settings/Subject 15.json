@@ -1,0 +1,786 @@
+{
+  "basal_detail": [
+    {
+      "automatic_bolus_units_per_hour": 0.0135,
+      "basal_units_per_hour": 0.7985,
+      "delivered_basal_median_units_per_hour": 0.485,
+      "drift_adjustment_units_per_hour": 0.3,
+      "fasting_hours": 39.249,
+      "glucose_drift_mg_dl_per_hour": 7.502,
+      "hour": 0,
+      "n_drift_samples": 422,
+      "n_fasting_samples": 471
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0472,
+      "basal_units_per_hour": 0.9972,
+      "delivered_basal_median_units_per_hour": 0.65,
+      "drift_adjustment_units_per_hour": 0.3,
+      "fasting_hours": 40.084,
+      "glucose_drift_mg_dl_per_hour": 9.0,
+      "hour": 1,
+      "n_drift_samples": 454,
+      "n_fasting_samples": 476
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0403,
+      "basal_units_per_hour": 0.9893,
+      "delivered_basal_median_units_per_hour": 0.649,
+      "drift_adjustment_units_per_hour": 0.3,
+      "fasting_hours": 37.251,
+      "glucose_drift_mg_dl_per_hour": 6.0,
+      "hour": 2,
+      "n_drift_samples": 417,
+      "n_fasting_samples": 447
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0482,
+      "basal_units_per_hour": 0.3817,
+      "delivered_basal_median_units_per_hour": 0.6335,
+      "drift_adjustment_units_per_hour": -0.3,
+      "fasting_hours": 35.497,
+      "glucose_drift_mg_dl_per_hour": -4.5,
+      "hour": 3,
+      "n_drift_samples": 416,
+      "n_fasting_samples": 426
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0224,
+      "basal_units_per_hour": 0.9835,
+      "delivered_basal_median_units_per_hour": 0.684,
+      "drift_adjustment_units_per_hour": 0.2771,
+      "fasting_hours": 35.668,
+      "glucose_drift_mg_dl_per_hour": 4.0,
+      "hour": 4,
+      "n_drift_samples": 389,
+      "n_fasting_samples": 428
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0546,
+      "basal_units_per_hour": 0.5436,
+      "delivered_basal_median_units_per_hour": 0.789,
+      "drift_adjustment_units_per_hour": -0.3,
+      "fasting_hours": 31.498,
+      "glucose_drift_mg_dl_per_hour": -5.0,
+      "hour": 5,
+      "n_drift_samples": 332,
+      "n_fasting_samples": 378
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": 0.32,
+      "delivered_basal_median_units_per_hour": 0.62,
+      "drift_adjustment_units_per_hour": -0.3,
+      "fasting_hours": 27.001,
+      "glucose_drift_mg_dl_per_hour": -5.0,
+      "hour": 6,
+      "n_drift_samples": 289,
+      "n_fasting_samples": 324
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": 0.2489,
+      "delivered_basal_median_units_per_hour": 0.537,
+      "drift_adjustment_units_per_hour": -0.2881,
+      "fasting_hours": 21.832,
+      "glucose_drift_mg_dl_per_hour": -4.001,
+      "hour": 7,
+      "n_drift_samples": 209,
+      "n_fasting_samples": 262
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": 0.4142,
+      "delivered_basal_median_units_per_hour": 0.598,
+      "drift_adjustment_units_per_hour": -0.1838,
+      "fasting_hours": 16.416,
+      "glucose_drift_mg_dl_per_hour": -2.5,
+      "hour": 8,
+      "n_drift_samples": 158,
+      "n_fasting_samples": 197
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": 0.3721,
+      "delivered_basal_median_units_per_hour": 0.671,
+      "drift_adjustment_units_per_hour": -0.2989,
+      "fasting_hours": 10.584,
+      "glucose_drift_mg_dl_per_hour": -4.001,
+      "hour": 9,
+      "n_drift_samples": 92,
+      "n_fasting_samples": 127
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": 0.054,
+      "delivered_basal_median_units_per_hour": 0.354,
+      "drift_adjustment_units_per_hour": -0.3,
+      "fasting_hours": 7.833,
+      "glucose_drift_mg_dl_per_hour": -6.003,
+      "hour": 10,
+      "n_drift_samples": 79,
+      "n_fasting_samples": 94
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": 0.075,
+      "delivered_basal_median_units_per_hour": 0.375,
+      "drift_adjustment_units_per_hour": -0.3,
+      "fasting_hours": 7.501,
+      "glucose_drift_mg_dl_per_hour": -7.504,
+      "hour": 11,
+      "n_drift_samples": 80,
+      "n_fasting_samples": 90
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.2132,
+      "basal_units_per_hour": 0.9742,
+      "delivered_basal_median_units_per_hour": 0.461,
+      "drift_adjustment_units_per_hour": 0.3,
+      "fasting_hours": 7.833,
+      "glucose_drift_mg_dl_per_hour": 9.003,
+      "hour": 12,
+      "n_drift_samples": 73,
+      "n_fasting_samples": 94
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0294,
+      "basal_units_per_hour": 0.7435,
+      "delivered_basal_median_units_per_hour": 0.75,
+      "drift_adjustment_units_per_hour": -0.0358,
+      "fasting_hours": 7.833,
+      "glucose_drift_mg_dl_per_hour": -0.5,
+      "hour": 13,
+      "n_drift_samples": 80,
+      "n_fasting_samples": 94
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0588,
+      "basal_units_per_hour": 0.596,
+      "delivered_basal_median_units_per_hour": 0.4675,
+      "drift_adjustment_units_per_hour": 0.0698,
+      "fasting_hours": 8.0,
+      "glucose_drift_mg_dl_per_hour": 1.0,
+      "hour": 14,
+      "n_drift_samples": 67,
+      "n_fasting_samples": 96
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0846,
+      "basal_units_per_hour": 0.7956,
+      "delivered_basal_median_units_per_hour": 0.411,
+      "drift_adjustment_units_per_hour": 0.3,
+      "fasting_hours": 7.917,
+      "glucose_drift_mg_dl_per_hour": 5.498,
+      "hour": 15,
+      "n_drift_samples": 66,
+      "n_fasting_samples": 95
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.1633,
+      "basal_units_per_hour": 0.4363,
+      "delivered_basal_median_units_per_hour": 0.573,
+      "drift_adjustment_units_per_hour": -0.3,
+      "fasting_hours": 5.084,
+      "glucose_drift_mg_dl_per_hour": -9.501,
+      "hour": 16,
+      "n_drift_samples": 28,
+      "n_fasting_samples": 61
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.5144,
+      "basal_units_per_hour": 1.0544,
+      "delivered_basal_median_units_per_hour": 0.84,
+      "drift_adjustment_units_per_hour": -0.3,
+      "fasting_hours": 1.166,
+      "glucose_drift_mg_dl_per_hour": -24.0,
+      "hour": 17,
+      "n_drift_samples": 1,
+      "n_fasting_samples": 14
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": null,
+      "delivered_basal_median_units_per_hour": null,
+      "drift_adjustment_units_per_hour": null,
+      "fasting_hours": 0.0,
+      "glucose_drift_mg_dl_per_hour": null,
+      "hour": 18,
+      "n_drift_samples": 0,
+      "n_fasting_samples": 0,
+      "reason": "only 0 fasting samples in this hour, below the minimum of 12"
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": null,
+      "delivered_basal_median_units_per_hour": null,
+      "drift_adjustment_units_per_hour": null,
+      "fasting_hours": 0.583,
+      "glucose_drift_mg_dl_per_hour": 2.0,
+      "hour": 19,
+      "n_drift_samples": 1,
+      "n_fasting_samples": 7,
+      "reason": "only 7 fasting samples in this hour, below the minimum of 12"
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": 0.0,
+      "delivered_basal_median_units_per_hour": 0.124,
+      "drift_adjustment_units_per_hour": -0.3,
+      "fasting_hours": 2.999,
+      "glucose_drift_mg_dl_per_hour": -41.011,
+      "hour": 20,
+      "n_drift_samples": 15,
+      "n_fasting_samples": 36
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": 0.641,
+      "delivered_basal_median_units_per_hour": 0.341,
+      "drift_adjustment_units_per_hour": 0.3,
+      "fasting_hours": 11.0,
+      "glucose_drift_mg_dl_per_hour": 16.0,
+      "hour": 21,
+      "n_drift_samples": 81,
+      "n_fasting_samples": 132
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0,
+      "basal_units_per_hour": 0.7253,
+      "delivered_basal_median_units_per_hour": 0.438,
+      "drift_adjustment_units_per_hour": 0.2873,
+      "fasting_hours": 19.331,
+      "glucose_drift_mg_dl_per_hour": 4.0,
+      "hour": 22,
+      "n_drift_samples": 179,
+      "n_fasting_samples": 232
+    },
+    {
+      "automatic_bolus_units_per_hour": 0.0565,
+      "basal_units_per_hour": 0.8585,
+      "delivered_basal_median_units_per_hour": 0.502,
+      "drift_adjustment_units_per_hour": 0.3,
+      "fasting_hours": 32.417,
+      "glucose_drift_mg_dl_per_hour": 7.0,
+      "hour": 23,
+      "n_drift_samples": 309,
+      "n_fasting_samples": 390
+    }
+  ],
+  "circadian_fit": {
+    "amplitude_cap": 2.5,
+    "auto_insulin_gain_mg_dl_per_unit": 0.0,
+    "collapsed_to_flat_profile": false,
+    "harmonics": 2,
+    "holdout_every_n_days": 4,
+    "in_sample": {
+      "n": 12310,
+      "rmse": 65.93925,
+      "rmse_flat": 71.57195,
+      "skill_vs_flat": 0.0787
+    },
+    "insulin_sensitivity_peak_hour": 17,
+    "insulin_sensitivity_peak_to_trough_ratio": 1.1258,
+    "insulin_sensitivity_trough_hour": 10,
+    "ladder": [
+      {
+        "admissible": false,
+        "insulin_peak_to_trough": 7.222,
+        "is_flat_limit": false,
+        "problems": [
+          "carbohydrate sensitivity falls below 0.2 mg/dL/g at 12 of 48 half-hours, which would make the ICR negative or unboundedly large"
+        ],
+        "shrinkage": 0.25
+      },
+      {
+        "admissible": false,
+        "insulin_peak_to_trough": 3.938,
+        "is_flat_limit": false,
+        "problems": [
+          "carbohydrate sensitivity falls below 0.2 mg/dL/g at 10 of 48 half-hours, which would make the ICR negative or unboundedly large"
+        ],
+        "shrinkage": 0.5
+      },
+      {
+        "admissible": false,
+        "insulin_peak_to_trough": 2.131,
+        "is_flat_limit": false,
+        "problems": [
+          "carbohydrate sensitivity falls below 0.2 mg/dL/g at 6 of 48 half-hours, which would make the ICR negative or unboundedly large"
+        ],
+        "shrinkage": 1.0
+      },
+      {
+        "admissible": false,
+        "insulin_peak_to_trough": 1.369,
+        "is_flat_limit": false,
+        "problems": [
+          "carb sensitivity swings 2.75-fold across the day, beyond the 2.5-fold ceiling; measured circadian variation is roughly 1.3- to 2-fold, and an excess is more likely to be a time-of-day confound (such as systematically mis-estimated breakfast carbohydrate) than physiology"
+        ],
+        "shrinkage": 2.0
+      },
+      {
+        "admissible": true,
+        "holdout_rmse": 64.7867,
+        "holdout_skill_vs_flat": 0.11765,
+        "insulin_peak_to_trough": 1.103,
+        "is_flat_limit": false,
+        "problems": [],
+        "shrinkage": 4.0
+      },
+      {
+        "admissible": true,
+        "holdout_rmse": 64.8381,
+        "holdout_skill_vs_flat": 0.11695,
+        "insulin_peak_to_trough": 1.027,
+        "is_flat_limit": false,
+        "problems": [],
+        "shrinkage": 8.0
+      },
+      {
+        "admissible": true,
+        "holdout_rmse": 64.8547,
+        "holdout_skill_vs_flat": 0.11673,
+        "insulin_peak_to_trough": 1.007,
+        "is_flat_limit": false,
+        "problems": [],
+        "shrinkage": 16.0
+      },
+      {
+        "admissible": true,
+        "holdout_rmse": 64.8592,
+        "holdout_skill_vs_flat": 0.11667,
+        "insulin_peak_to_trough": 1.002,
+        "is_flat_limit": false,
+        "problems": [],
+        "shrinkage": 32.0
+      },
+      {
+        "admissible": true,
+        "holdout_rmse": 64.8603,
+        "holdout_skill_vs_flat": 0.11665,
+        "insulin_peak_to_trough": 1.0,
+        "is_flat_limit": false,
+        "problems": [],
+        "shrinkage": 64.0
+      },
+      {
+        "admissible": true,
+        "holdout_rmse": 64.8607,
+        "holdout_skill_vs_flat": 0.11665,
+        "insulin_peak_to_trough": 1.0,
+        "is_flat_limit": false,
+        "problems": [],
+        "shrinkage": 256.0
+      },
+      {
+        "admissible": true,
+        "holdout_rmse": 64.8607,
+        "holdout_skill_vs_flat": 0.11665,
+        "insulin_peak_to_trough": 1.0,
+        "is_flat_limit": true,
+        "problems": [],
+        "shrinkage": null
+      }
+    ],
+    "largest_insulin_peak_to_trough_on_ladder": 7.222,
+    "mean_carb_sensitivity_mg_dl_per_gram": 1.1787,
+    "mean_insulin_sensitivity_mg_dl_per_unit": 14.138,
+    "reversion_fraction": 0.0,
+    "shrinkage_accepted": 4.0,
+    "shrinkage_selected_by": "held-out skill",
+    "validated_on_held_out_days": true
+  },
+  "coverage": {
+    "fasting_lookback_minutes": 240.0,
+    "hours_with_basal_estimate": 22,
+    "min_fasting_samples": 12,
+    "n_correction_windows": 193,
+    "n_days": 49,
+    "n_meal_windows": 41,
+    "n_quiet_windows": 25,
+    "n_windows": 259
+  },
+  "disclaimer": "Retrospective description of recorded data. Not validated against any clinical outcome, not compared against a reference basal test, and derived from a model whose carbohydrate and insulin gains are weakly identified and partly set by a prior. Must not be entered into an insulin pump and must not be used to calculate an insulin dose.",
+  "dosing_formula": "insulin = max(A + B - IOB, 0); A = (glucose - target_glucose) * correction_factor_units_per_mg_dl; B = carbs * icr_units_per_gram",
+  "hourly": [
+    {
+      "basal_n_fasting_samples": 471,
+      "basal_units_per_hour": 0.7985,
+      "carb_sensitivity_mg_dl_per_gram": 1.1833,
+      "correction_factor_units_per_mg_dl": 0.071879,
+      "glucose_drift_mg_dl_per_hour": 7.502,
+      "hour": 0,
+      "icr_grams_per_unit": 11.757,
+      "icr_units_per_gram": 0.085053,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 13.912,
+      "insulin_sensitivity_relative_to_daily_mean": 0.984
+    },
+    {
+      "basal_n_fasting_samples": 476,
+      "basal_units_per_hour": 0.9972,
+      "carb_sensitivity_mg_dl_per_gram": 1.1208,
+      "correction_factor_units_per_mg_dl": 0.071117,
+      "glucose_drift_mg_dl_per_hour": 9.0,
+      "hour": 1,
+      "icr_grams_per_unit": 12.545,
+      "icr_units_per_gram": 0.079711,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.061,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9946
+    },
+    {
+      "basal_n_fasting_samples": 447,
+      "basal_units_per_hour": 0.9893,
+      "carb_sensitivity_mg_dl_per_gram": 1.0723,
+      "correction_factor_units_per_mg_dl": 0.070211,
+      "glucose_drift_mg_dl_per_hour": 6.0,
+      "hour": 2,
+      "icr_grams_per_unit": 13.283,
+      "icr_units_per_gram": 0.075285,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.243,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0074
+    },
+    {
+      "basal_n_fasting_samples": 426,
+      "basal_units_per_hour": 0.3817,
+      "carb_sensitivity_mg_dl_per_gram": 1.0527,
+      "correction_factor_units_per_mg_dl": 0.069507,
+      "glucose_drift_mg_dl_per_hour": -4.5,
+      "hour": 3,
+      "icr_grams_per_unit": 13.667,
+      "icr_units_per_gram": 0.073169,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.387,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0176
+    },
+    {
+      "basal_n_fasting_samples": 428,
+      "basal_units_per_hour": 0.9835,
+      "carb_sensitivity_mg_dl_per_gram": 1.0695,
+      "correction_factor_units_per_mg_dl": 0.06927,
+      "glucose_drift_mg_dl_per_hour": 4.0,
+      "hour": 4,
+      "icr_grams_per_unit": 13.498,
+      "icr_units_per_gram": 0.074083,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.436,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0211
+    },
+    {
+      "basal_n_fasting_samples": 378,
+      "basal_units_per_hour": 0.5436,
+      "carb_sensitivity_mg_dl_per_gram": 1.1201,
+      "correction_factor_units_per_mg_dl": 0.069641,
+      "glucose_drift_mg_dl_per_hour": -5.0,
+      "hour": 5,
+      "icr_grams_per_unit": 12.82,
+      "icr_units_per_gram": 0.078006,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.359,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0156
+    },
+    {
+      "basal_n_fasting_samples": 324,
+      "basal_units_per_hour": 0.32,
+      "carb_sensitivity_mg_dl_per_gram": 1.1926,
+      "correction_factor_units_per_mg_dl": 0.070609,
+      "glucose_drift_mg_dl_per_hour": -5.0,
+      "hour": 6,
+      "icr_grams_per_unit": 11.875,
+      "icr_units_per_gram": 0.084211,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.162,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0017
+    },
+    {
+      "basal_n_fasting_samples": 262,
+      "basal_units_per_hour": 0.2489,
+      "carb_sensitivity_mg_dl_per_gram": 1.2688,
+      "correction_factor_units_per_mg_dl": 0.072007,
+      "glucose_drift_mg_dl_per_hour": -4.001,
+      "hour": 7,
+      "icr_grams_per_unit": 10.945,
+      "icr_units_per_gram": 0.091362,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 13.888,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9823
+    },
+    {
+      "basal_n_fasting_samples": 197,
+      "basal_units_per_hour": 0.4142,
+      "carb_sensitivity_mg_dl_per_gram": 1.3289,
+      "correction_factor_units_per_mg_dl": 0.073513,
+      "glucose_drift_mg_dl_per_hour": -2.5,
+      "hour": 8,
+      "icr_grams_per_unit": 10.236,
+      "icr_units_per_gram": 0.097693,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 13.603,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9621
+    },
+    {
+      "basal_n_fasting_samples": 127,
+      "basal_units_per_hour": 0.3721,
+      "carb_sensitivity_mg_dl_per_gram": 1.3571,
+      "correction_factor_units_per_mg_dl": 0.074712,
+      "glucose_drift_mg_dl_per_hour": -4.001,
+      "hour": 9,
+      "icr_grams_per_unit": 9.863,
+      "icr_units_per_gram": 0.101388,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 13.385,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9467
+    },
+    {
+      "basal_n_fasting_samples": 94,
+      "basal_units_per_hour": 0.054,
+      "carb_sensitivity_mg_dl_per_gram": 1.3452,
+      "correction_factor_units_per_mg_dl": 0.07521,
+      "glucose_drift_mg_dl_per_hour": -6.003,
+      "hour": 10,
+      "icr_grams_per_unit": 9.884,
+      "icr_units_per_gram": 0.101175,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 13.296,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9404
+    },
+    {
+      "basal_n_fasting_samples": 90,
+      "basal_units_per_hour": 0.075,
+      "carb_sensitivity_mg_dl_per_gram": 1.2957,
+      "correction_factor_units_per_mg_dl": 0.074791,
+      "glucose_drift_mg_dl_per_hour": -7.504,
+      "hour": 11,
+      "icr_grams_per_unit": 10.319,
+      "icr_units_per_gram": 0.096906,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 13.371,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9457
+    },
+    {
+      "basal_n_fasting_samples": 94,
+      "basal_units_per_hour": 0.9742,
+      "carb_sensitivity_mg_dl_per_gram": 1.2203,
+      "correction_factor_units_per_mg_dl": 0.073516,
+      "glucose_drift_mg_dl_per_hour": 9.003,
+      "hour": 12,
+      "icr_grams_per_unit": 11.147,
+      "icr_units_per_gram": 0.08971,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 13.603,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9621
+    },
+    {
+      "basal_n_fasting_samples": 94,
+      "basal_units_per_hour": 0.7435,
+      "carb_sensitivity_mg_dl_per_gram": 1.1374,
+      "correction_factor_units_per_mg_dl": 0.071699,
+      "glucose_drift_mg_dl_per_hour": -0.5,
+      "hour": 13,
+      "icr_grams_per_unit": 12.262,
+      "icr_units_per_gram": 0.081553,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 13.947,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9865
+    },
+    {
+      "basal_n_fasting_samples": 96,
+      "basal_units_per_hour": 0.596,
+      "carb_sensitivity_mg_dl_per_gram": 1.0673,
+      "correction_factor_units_per_mg_dl": 0.069776,
+      "glucose_drift_mg_dl_per_hour": 1.0,
+      "hour": 14,
+      "icr_grams_per_unit": 13.428,
+      "icr_units_per_gram": 0.074471,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.332,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0137
+    },
+    {
+      "basal_n_fasting_samples": 95,
+      "basal_units_per_hour": 0.7956,
+      "carb_sensitivity_mg_dl_per_gram": 1.0265,
+      "correction_factor_units_per_mg_dl": 0.068152,
+      "glucose_drift_mg_dl_per_hour": 5.498,
+      "hour": 15,
+      "icr_grams_per_unit": 14.294,
+      "icr_units_per_gram": 0.069957,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.673,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0378
+    },
+    {
+      "basal_n_fasting_samples": 61,
+      "basal_units_per_hour": 0.4363,
+      "carb_sensitivity_mg_dl_per_gram": 1.0239,
+      "correction_factor_units_per_mg_dl": 0.067115,
+      "glucose_drift_mg_dl_per_hour": -9.501,
+      "hour": 16,
+      "icr_grams_per_unit": 14.553,
+      "icr_units_per_gram": 0.068716,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.9,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0539
+    },
+    {
+      "basal_n_fasting_samples": 14,
+      "basal_units_per_hour": 1.0544,
+      "carb_sensitivity_mg_dl_per_gram": 1.0582,
+      "correction_factor_units_per_mg_dl": 0.066805,
+      "glucose_drift_mg_dl_per_hour": -24.0,
+      "hour": 17,
+      "icr_grams_per_unit": 14.146,
+      "icr_units_per_gram": 0.07069,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.969,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0587
+    },
+    {
+      "basal_n_fasting_samples": 0,
+      "basal_reason": "only 0 fasting samples in this hour, below the minimum of 12",
+      "basal_units_per_hour": null,
+      "carb_sensitivity_mg_dl_per_gram": 1.1186,
+      "correction_factor_units_per_mg_dl": 0.06722,
+      "glucose_drift_mg_dl_per_hour": null,
+      "hour": 18,
+      "icr_grams_per_unit": 13.3,
+      "icr_units_per_gram": 0.07519,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.876,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0522
+    },
+    {
+      "basal_n_fasting_samples": 7,
+      "basal_reason": "only 7 fasting samples in this hour, below the minimum of 12",
+      "basal_units_per_hour": null,
+      "carb_sensitivity_mg_dl_per_gram": 1.1877,
+      "correction_factor_units_per_mg_dl": 0.068225,
+      "glucose_drift_mg_dl_per_hour": 2.0,
+      "hour": 19,
+      "icr_grams_per_unit": 12.341,
+      "icr_units_per_gram": 0.081029,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.657,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0367
+    },
+    {
+      "basal_n_fasting_samples": 36,
+      "basal_units_per_hour": 0.0,
+      "carb_sensitivity_mg_dl_per_gram": 1.2463,
+      "correction_factor_units_per_mg_dl": 0.069559,
+      "glucose_drift_mg_dl_per_hour": -41.011,
+      "hour": 20,
+      "icr_grams_per_unit": 11.535,
+      "icr_units_per_gram": 0.08669,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.376,
+      "insulin_sensitivity_relative_to_daily_mean": 1.0168
+    },
+    {
+      "basal_n_fasting_samples": 132,
+      "basal_units_per_hour": 0.641,
+      "carb_sensitivity_mg_dl_per_gram": 1.2785,
+      "correction_factor_units_per_mg_dl": 0.070879,
+      "glucose_drift_mg_dl_per_hour": 16.0,
+      "hour": 21,
+      "icr_grams_per_unit": 11.035,
+      "icr_units_per_gram": 0.090619,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 14.109,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9979
+    },
+    {
+      "basal_n_fasting_samples": 232,
+      "basal_units_per_hour": 0.7253,
+      "carb_sensitivity_mg_dl_per_gram": 1.2762,
+      "correction_factor_units_per_mg_dl": 0.071833,
+      "glucose_drift_mg_dl_per_hour": 4.0,
+      "hour": 22,
+      "icr_grams_per_unit": 10.909,
+      "icr_units_per_gram": 0.091669,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 13.921,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9846
+    },
+    {
+      "basal_n_fasting_samples": 390,
+      "basal_units_per_hour": 0.8585,
+      "carb_sensitivity_mg_dl_per_gram": 1.2408,
+      "correction_factor_units_per_mg_dl": 0.072179,
+      "glucose_drift_mg_dl_per_hour": 7.0,
+      "hour": 23,
+      "icr_grams_per_unit": 11.166,
+      "icr_units_per_gram": 0.089557,
+      "insulin_sensitivity_is_credible": true,
+      "insulin_sensitivity_mg_dl_per_unit": 13.855,
+      "insulin_sensitivity_relative_to_daily_mean": 0.9799
+    }
+  ],
+  "patient": 15,
+  "provenance": {
+    "basal_is_closed_loop_behaviour": true,
+    "basal_note": "These subjects are on automated insulin delivery. The basal profile describes what the controller settled on during fasting, corrected for the drift it failed to cancel. The controller delivers because glucose is high, so this is a description of a closed-loop system near steady state, not an open-loop basal requirement and not what a clinical basal test would measure.",
+    "icr_level_note": "The daily-average carbohydrate ratio is pinned by a prior read off this subject's own meal boluses, so it substantially restates their existing pump setting rather than providing independent evidence. The hour-of-day shape is not touched by the prior and is estimated from the data.",
+    "icr_level_prior_dominated": true,
+    "icr_prior_strength": 8.0,
+    "observed_carb_ratio_g_per_unit": 11.995203836930456,
+    "shapes_held_fixed": {
+      "food_peak_minutes": 173.66045549698984,
+      "insulin_peak_minutes": 263.17359403196434,
+      "note": "Taken from the subject-level fit and not made hour-dependent: a 24-point profile on an absorption time constant is not identifiable in this data.",
+      "reversion_tau_minutes": 150.0
+    }
+  },
+  "schema_version": 1,
+  "settings_emitted": {
+    "basal_units_per_hour": true,
+    "correction_factor": true,
+    "correction_factor_withheld_reason": null,
+    "icr": true
+  },
+  "status": "derived",
+  "subject_level_caveats": [
+    "insulin_sensitivity_auto: pinned at a bound, so it is a constraint the fit ran into rather than a value the data determined"
+  ],
+  "subject_level_generalisation": {
+    "holdout_skill_vs_flat": 0.08857,
+    "marginal": false,
+    "note": "The subject-level fit generalises comfortably to held-out days.",
+    "threshold": 0.05
+  },
+  "subject_level_holdout": {
+    "mae": 51.0576545501752,
+    "n": 3300,
+    "n_windows": 69,
+    "rmse": 66.92197673101653,
+    "rmse_flat": 73.42539606892691,
+    "skill_vs_flat": 0.08857179785323055
+  },
+  "subject_level_identifiability": {
+    "carb_insulin_estimate_correlation": 0.24593820771074384,
+    "design_condition_number": 10.904980494671992,
+    "gain_standard_errors": {
+      "carb_sensitivity": 0.1356105492210597,
+      "insulin_sensitivity": 0.3155902464237206,
+      "insulin_sensitivity_auto": 1.3973161571255845,
+      "reversion_fraction": null
+    },
+    "insulin_sensitivity_ratio_auto_over_user": 0.0,
+    "n_correction_windows": 193,
+    "n_quiet_windows": 25,
+    "parameters_at_bounds": [
+      "insulin_sensitivity_auto"
+    ],
+    "sign_reversed_gains": [],
+    "unconstrained_gains": {
+      "carb_sensitivity": 1.1816641159457841,
+      "insulin_sensitivity": 14.174253167899169,
+      "insulin_sensitivity_auto": -1.3470611544353188,
+      "reversion_fraction": 0.0
+    }
+  },
+  "target_glucose_mg_dl": 110.0
+}
