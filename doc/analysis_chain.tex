@@ -96,16 +96,19 @@ calling the shipped modules directly rather than by reimplementing them:
   \item \code{cbg\_parameter\_fitting.py} --- the estimator
         (Section~\ref{sec:fitting}) and its validation
         (Section~\ref{sec:results}).
-  \item \code{test\_cbg\_model.py} --- 23 tests, all passing at the time of
-        writing. Several of them verify claims made in this document and are
-        cited where they do.
+  \item \code{cbg\_pump\_settings.py} --- hour-of-day pump settings derived
+        from the fitted gains (Section~\ref{sec:pump}), with the CLI
+        \code{derive\_pump\_settings.py}.
+  \item \code{test\_cbg\_model.py} and \code{test\_cbg\_pump\_settings.py} ---
+        23 and 30 tests respectively, all passing at the time of writing.
+        Several verify claims made in this document and are cited where they
+        do.
 \end{itemize}
 
 \noindent
-One stage is still being built --- the derivation of hour-of-day pump settings
-from the fitted gains (Section~\ref{sec:pump}) --- and is documented from its
-design specification rather than from shipped code. Anything not yet settled,
-there or elsewhere, is flagged in a box like this one:
+Every stage described here is implemented. Where a figure or a number reflects
+the model \emph{before} fitting, or where a choice remains untested, it is said
+so in place; anything genuinely unsettled is flagged in a box like this one:
 
 \begin{provisional}
 Statements in boxes of this kind are design intent or interim measurements, not
@@ -529,10 +532,13 @@ actually delivered, and takes over its job.
 With reversion off, the closed loop's effect is attributed to the insulin the
 pump actually delivered, and $\sigma_{\mathrm{auto}}$ lands close to $\sigma$
 --- an auto-to-user ratio between 0.64 and 1.73 for four of six subjects
-examined. Those are two estimates of insulin sensitivity, drawn from
-independent evidence, agreeing with one another; that is worth more than ten
-points of RMSE bought by a term that explains the excursion by declining to
-model it. This is a deliberate, documented trade of predictive accuracy for
+examined. Those are two estimates of insulin sensitivity drawn from
+different evidence, landing in the same range. They are not independent
+confirmation --- the two share the same windows, the same shape parameters and
+the same fit, and the closed-loop column is itself confounded by the
+controller's feedback --- but corroboration of that kind is still worth more
+than ten points of RMSE bought by a term that explains the excursion by
+declining to model it. This is a deliberate, documented trade of predictive accuracy for
 interpretability, and it is the clearest illustration in the project of why the
 two are not the same goal.
 
@@ -850,14 +856,96 @@ data cannot support in either direction.
 \paragraph{The gains are systematically below the clinical rules.} Fitted
 carbohydrate sensitivity ranges from 0.48 to 4.97 mg/dL/g (median 1.55) and
 insulin sensitivity from 1.7 to 37.7 mg/dL/U (median 14.7). Both run roughly
-two to three times \emph{below} what the rules of 500 and 1800 predict. This is
-better read as a finding than an error. In closed-loop data the controller is
-continuously damping excursions, so what a model like this measures is the
-attenuated closed-loop response, not the open-loop physiological one: part of
-the glucose movement a dose would have caused never happens, because the
-controller intervened. The same model fitted to open-loop data would not be
-expected to return these values, and these values should not be compared
-directly with sensitivities quoted from open-loop studies.
+two to three times \emph{below} what the rules of 500 and 1800 predict.
+Figure~\ref{fig:overlay} shows what that gap looks like on a single day.
+
+This is an observation, and it is worth being careful about its cause, because
+at least two mechanisms predict a downward bias and \textbf{this analysis does
+not distinguish between them}.
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Closed-loop damping.} The controller is continuously
+        suppressing excursions, so part of the glucose movement a dose would
+        have caused never happens. What a model like this then measures is the
+        attenuated closed-loop response rather than the open-loop
+        physiological one.
+  \item \textbf{Regression dilution.} Carbohydrate counts are the regressor and
+        they are self-reported, with errors commonly in the tens of percent.
+        Classical errors-in-variables attenuates a coefficient toward zero by
+        roughly the ratio of true-signal variance to total regressor variance,
+        which acts directly on $\kappa$; because the prior ties the ratio,
+        $\sigma$ is dragged down with it. A two- to three-fold attenuation is
+        well within range for this mechanism alone, with no physiology
+        involved.
+\end{enumerate}
+
+The two differ in one testable way: regression dilution should bite hardest
+where the counts are least reliable. Coarse, round-numbered entries are a crude
+proxy for guessed rather than weighed portions, and across the 24 fitted
+subjects the proportion of entries landing on a multiple of 5 g varies widely,
+from 32\% to 100\%. If dilution dominated, carbohydrate sensitivity should fall
+as that proportion rises. It does not: the rank correlation is
+$\rho = +0.08$ ($p = 0.72$), and a second proxy, the spread of each subject's
+entries, is likewise not significant ($\rho = -0.31$, $p = 0.14$).
+
+That is a null result from an underpowered test on a crude proxy, and it should
+be read as such: it neither supports regression dilution nor clears it, and
+24 subjects could not settle the question even with a better proxy.
+Distinguishing the two mechanisms properly would need either open-loop records
+from the same subjects or an independent measure of carbohydrate-count error,
+and the dataset supplies neither.
+
+What follows regardless of which mechanism dominates is the practical warning:
+these values should not be compared directly with sensitivities quoted from
+open-loop studies, and they should not be read as physiological constants for
+these individuals.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_overlay_comparison.pdf}
+\caption{The same day and the same model, differing only in the parameters.
+With the values implied by the rules of 500 and 1800 the overlay for the
+08:00 meal falls to 61 mg/dL, below the hypoglycaemia threshold and some
+50 mg/dL under the observed trace; with this subject's fitted values the same
+prediction stays within a plausible range, bottoming out at 123 mg/dL.
+Whatever its cause, the gap between the two parameter sets is large enough to
+dominate the prediction, which is why it matters that it is reported as an
+observation with competing explanations rather than as a physiological finding.}
+\label{fig:overlay}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_carb_granularity.pdf}
+\caption{The inconclusive test of regression dilution. (a) Fitted carbohydrate
+sensitivity against the proportion of a subject's carbohydrate entries landing
+on a multiple of 5 g, a crude proxy for guessed rather than weighed portions;
+dilution predicts a downward trend and none is present. (b) The same against
+the spread of each subject's entries. Neither is significant, and neither
+settles the question.}
+\label{fig:granularity}
+\end{figure}
+
+\subsection{Per-subject parameters}
+
+Table~\ref{tab:parameters} gives the full fit. It is generated from the
+parameter store rather than transcribed, so it cannot drift from the shipped
+values. Standard errors are carried beside the gains deliberately: a
+carbohydrate sensitivity of 0.48 with a standard error of 0.01 and one of 2.98
+with a standard error of 0.14 should not look equally solid at a glance.
+
+\input{figures/parameter_table.tex}
+
+Two things in that table deserve comment. The condition number and the
+gain-estimate correlation vary enormously --- from 10.9 to 251 and from 0.25 to
+0.94 --- so the quality of the decomposition is very uneven across subjects,
+and a reader should check those columns before trusting any individual row.
+And three gains rest on an optimiser bound, marked $\ast$: subject 23's insulin
+sensitivity is the notable one, sitting at zero despite 267 correction windows,
+with the entire insulin effect taken up by the closed-loop term instead. The
+fit flags that subject's \emph{carbohydrate} sensitivity as unidentified, but
+its insulin sensitivity is no more trustworthy, and the bound marker is there
+so neither reads as a measurement.
 
 % ===========================================================================
 \section{Identifiability: what the data can and cannot support}
@@ -908,7 +996,9 @@ above the minimum. The dashed line is the clinical-prior direction of
 Across the cohort the effect is consistent (Figure~\ref{fig:corrvalue}). Of the
 20 subjects with at least ten meal windows and at least one correction window,
 including the correction windows reduces the standard error on $\sigma$ in
-\textbf{all 20}, by a median of \textbf{10.9\%} and by up to 74.8\%. The size
+\textbf{all 20}, by a median of \textbf{10.9\%} and by up to 74.8\%. Subject 23
+is absent from that count for the reason that makes it interesting: with no
+meal windows at all, the meals-only arm cannot be constructed. The size
 of the gain tracks how many correction windows a subject happens to have, which
 is what one would expect if the mechanism is the one claimed rather than an
 artefact of simply adding data.
@@ -933,22 +1023,15 @@ correction windows or a prior there would be very little pinning them down at
 all.
 
 % ===========================================================================
-\section{Extension: hour-of-day pump settings}
+\section{Hour-of-day pump settings}
 \label{sec:pump}
 % ===========================================================================
 
-\begin{provisional}
-This section documents a stage being implemented at the time of writing
-(\code{cbg\_pump\_settings.py}, with a CLI \code{derive\_pump\_settings.py}).
-The design below is the specification being built to; field names and defaults
-should be checked against the shipped module. No results from it are quoted,
-because none exist yet.
-\end{provisional}
-
 The stages above produce, per subject, gains that are constant over the day.
-This stage turns them into the three quantities an insulin pump is configured
-with, each as a function of hour of day $h$: a basal rate, a correction factor
-and an insulin-to-carbohydrate ratio. The clinical dosing rule they feed is
+This stage (\code{cbg\_pump\_settings.py}, with a CLI
+\code{derive\_pump\_settings.py} and 30 tests of its own) turns them into the
+three quantities an insulin pump is configured with, each as a function of hour
+of day $h$. The clinical dosing rule they feed is
 \begin{equation}
   \text{insulin} \;=\; \max\!\big(A + B - \mathrm{IOB},\ 0\big),
   \qquad
@@ -967,14 +1050,16 @@ and the mapping from the fitted model is
   \label{eq:pumpmap}
 \end{equation}
 where $s_c$ and $s_i$ are the hour-dependent carbohydrate and insulin gains
-defined next.
+defined next. Of the 25 subjects, 22 yield settings and 3 are refused outright;
+of the 22, eight have the correction factor withheld for reasons given in
+Section~\ref{sec:pumpgates}.
 
 \subsection{Making the gains a function of hour of day}
 
 The gains are indexed by the hour \emph{at which the dose was given}, not the
-hour of the observation --- that is what pump settings mean, and it is also
-what keeps the construction linear. Each dose $j$ already carries its own
-delivery time, hence a clock hour $h_j$.
+hour of the observation --- that is what a pump setting means, and it is also
+what keeps the construction linear. Each dose $j$ already carries a delivery
+time and hence a clock hour $h_j$.
 
 Writing the periodic gain as a Fourier series of order $M$,
 \begin{equation}
@@ -985,7 +1070,7 @@ Writing the periodic gain as a Fourier series of order $M$,
   \;=\; \boldsymbol\phi(h)^{\top}\boldsymbol\beta_c ,
   \label{eq:fourier}
 \end{equation}
-and substituting into the carbohydrate column of \eqref{eq:model} gives
+and substituting into the carbohydrate term of \eqref{eq:model} gives
 \begin{equation}
   \sum_j s_c(h_j)\, c_j \left[A_2(t+\tau_j) - A_2(\tau_j)\right]
   \;=\;
@@ -996,27 +1081,33 @@ and substituting into the carbohydrate column of \eqref{eq:model} gives
 The single carbohydrate column splits into $2M+1$ columns, each the original
 one with the dose weight multiplied by $\phi_k(h_j)$. \textbf{The model stays
 linear in the coefficients.} Variable projection survives untouched, the gains
-still come from one bounded linear solve, and no outer search is added.
+still come from one bounded linear solve, and no outer search is added. The
+basis is \code{CircadianBasis}, the reweighting \code{circadian\_columns}, and
+the assembled system \code{hourly\_design}.
 
 A Fourier basis is chosen over 24 free hourly values or a spline because
 periodicity at the 23\,$\to$\,0 boundary is automatic rather than imposed;
-because $2M+1$ coefficients is a far better match to data that amounts to a few
+because $2M+1$ coefficients is a far better match to data amounting to a few
 dozen meals per hour at best; and because shrinking a harmonic to zero is
-exactly ``pool toward the subject-level gain'', which makes the penalty below
-trivial to state. The default is $M = 2$: the fundamental, which is the
-dawn-phenomenon direction, plus one harmonic for morning/evening asymmetry.
+exactly ``pool toward the subject-level gain''. The default is $M = 2$.
 
 Two things deliberately stay fixed. The closed-loop and reversion columns
-remain \emph{scalar}: they are nuisance terms, not pump settings, and giving
+remain \emph{scalar} --- they are nuisance terms, not pump settings, and giving
 them 24-hour freedom would let them absorb the diurnal structure being
-measured. The shape parameters also stay at their subject-level values --- a
-24-point profile on an absorption time constant is not remotely identifiable
-here, and holding them fixed is what reduces this stage to a single linear
-solve. At $M=2$ that leaves $2(2M+1) + 2 = 12$ unknowns.
+measured. The shape parameters stay at their subject-level values, since a
+24-point profile on an absorption time constant is not identifiable here. At
+$M=2$ that leaves $2(2M+1)+2 = 12$ unknowns.
+
+\paragraph{A check that the construction is right.} With the harmonics zeroed,
+the hourly solve must reduce exactly to the subject-level one. It does, both as
+a unit test and numerically on real subjects: the hourly mean reproduces the
+pooled gain to 14.14 against 14.10, 3.74 against 3.74, and 15.87 against 16.34
+for three subjects. The flat profile is the limit point of the penalty below,
+so this is not a coincidence but the property that makes it pooling.
 
 \subsection{The penalty}
 
-Three blocks of rows are appended to the weighted system, in the same manner as
+Two blocks of rows are appended to the weighted system, in the same manner as
 the existing prior row.
 
 \paragraph{(P1) Harmonic shrinkage.} For each gain $g \in \{c, i\}$ and each
@@ -1024,52 +1115,84 @@ $k \ge 1$,
 \begin{equation}
   \lambda_g \left\| X^{(k)}_g \right\|_w \beta_{g,k} = 0 .
 \end{equation}
-Using the weighted column norm as the scale makes $\lambda$ dimensionless and
-invariant to the units of the dose, so $\lambda = 1$ means ``this harmonic is
-penalised as hard as one standard unit of the signal it can explain''. As
-$\lambda \to \infty$ the harmonics vanish and the system reduces \emph{exactly}
-to the subject-level solve of Section~\ref{sec:fitting}: the flat profile is
-the limit point, which is what makes this pooling rather than plain ridge
-regression. The constant term $k = 0$ is never penalised.
+The weighted column norm as the scale makes $\lambda$ dimensionless and
+invariant to the units of the dose. As $\lambda \to \infty$ the harmonics
+vanish and the system reduces exactly to the subject-level solve: the flat
+profile is the limit point, which is what makes this pooling rather than plain
+ridge regression. The constant term is never penalised.
 
 \paragraph{(P2) The ICR prior, on the means only.}
 \begin{equation}
   \varrho \sqrt{N_w}\, \bar{g}
   \left(\beta_{c,0} - \frac{\beta_{i,0}}{\mathrm{ICR}_{\mathrm{obs}}}\right) = 0 .
 \end{equation}
-This is \eqref{eq:prior} applied to the constant terms alone; it deliberately
-does not touch the harmonics. The separation is the most important sentence in
-this section: \textbf{the prior pins the daily-average level, the data
-determine the hour-of-day shape.} With the prior on, the mean $\mathrm{ICR}$
+This is \eqref{eq:prior} applied to the constant terms alone, and it
+deliberately does not touch the harmonics. The separation is the key claim of
+this stage: \textbf{the prior pins the daily-average level, the data determine
+the hour-of-day shape.} With the prior on, the mean $\mathrm{ICR}$
 substantially recovers the subject's own existing pump setting and is not
 independent evidence. The harmonics are unpenalised by it, so the relative
-profile --- ``this subject is about 30\% more insulin resistant at 07:00 than
-at 22:00'' --- is the part that is genuinely estimated. The output reports
-level and shape as separate fields with separate provenance labels, and the
-level carries an explicit \code{prior\_dominated} flag.
+profile --- ``this subject is more insulin resistant at 07:00 than at 22:00''
+--- is the part that is genuinely estimated. Level and shape are reported as
+separate fields with separate provenance labels, and the level carries an
+explicit \code{prior\_dominated} flag.
 
-\paragraph{(P3) Positivity, and the refusal path.} Requiring $s_c(h) \ge 0$ and
-$s_i(h) \ge 0$ for all $h$ is a linear inequality over the coefficients, not a
-box constraint, so it cannot go into the solver's bounds. Instead the solve
-runs on an increasing ladder of $\lambda$ and takes the first value whose
-24-hour profile is positive everywhere, whose $\mathrm{ISF}$ stays within
-$[10, 150]$ mg/dL/U and whose carbohydrate ratio stays within $[1, 40]$ g/U. If
-even the flat limit fails those tests, \textbf{no setting is emitted} for that
-subject and the reason is recorded.
+\subsection{Choosing the shrinkage, and the gates}
+\label{sec:pumpgates}
 
-That refusal path is not defensive decoration; it is the direct answer to
-Section~\ref{sec:ident}. Both quantities in \eqref{eq:pumpmap} are ratios or
-reciprocals of weakly identified gains, which is the worst possible way to
-consume that section's findings. A carbohydrate sensitivity near zero makes
-$\mathrm{ICR}$ unbounded and flips its sign; an insulin sensitivity of
-1.7 mg/dL/U --- the low end of the fitted range in Section~\ref{sec:results}
---- makes $1/\sigma$ roughly 0.6 U per mg/dL, a correction factor wrong by more
-than an order of magnitude in the dangerous direction. Splitting the gains
-across 24 hours divides already-scarce evidence further, so per-hour estimates
-are weaker than the per-subject ones, not stronger. For the same reason
-$\mathrm{CF}$ is computed from the \emph{regularised}, ladder-validated
-profile; the unregularised gain and its standard error are carried alongside as
-diagnostics only, and are never themselves labelled a setting.
+$\lambda$ is chosen by \textbf{held-out skill}, not by taking the softest
+admissible value. Each rung of the ladder is fitted on a day-split training set
+and scored on held-out days, the best-scoring admissible rung wins, and that
+rung is then refitted on all days. Selecting the first admissible rung turned
+out to be degenerate: it always chose the softest one, so the amplitude of the
+profile was set by what positivity happened to permit rather than by what
+predicted. The flat profile is always a candidate, so ``the data do not support
+a time-varying setting'' is a reachable conclusion --- 3 of 22 subjects collapse
+to it.
+
+Admissibility is then two separate tests with two separate remedies, and the
+distinction matters.
+
+\paragraph{Shape admissibility} --- positivity of both profiles over all 24
+hours, a carbohydrate ratio within $[1, 40]$ g/U, and the amplitude cap below
+--- drives the ladder. Positivity is a linear inequality over the coefficients
+rather than a box constraint, so it cannot go into the solver's bounds; the
+ladder is what enforces it. A subject failing it even at the flat limit is
+refused entirely.
+
+\paragraph{Level credibility} is a separate test on $\mathrm{ISF}$, with a
+window of $[10, 150]$ mg/dL/U, and it gates \emph{only the correction factor}.
+Refusing a whole subject on this test would discard a perfectly good
+$\mathrm{ICR}$, because $\mathrm{ICR}$ is a \emph{ratio} of the two gains and
+survives the collinear collapse that neither gain survives alone. So a subject
+whose fitted $\mathrm{ISF}$ is 1.7 mg/dL/U still gets an $\mathrm{ICR}$ and a
+basal profile, with the correction factor withheld and the reason recorded.
+Eight of the 22 derived subjects are in that position.
+
+The justification for keeping an open-loop window on a closed-loop gain is
+worth stating precisely, because the obvious framing is wrong. A low fitted
+$\mathrm{ISF}$ may be an entirely \emph{accurate} measurement of an attenuated
+quantity (Section~\ref{sec:results}); the guard is not a judgement on the fit.
+It exists because of what the number is consumed as. A correction factor
+entered into a pump is inverted and multiplied by a glucose excursion, so it
+must be an open-loop sensitivity. The fitted gain is smaller than that because
+the controller damps the very excursion the bolus is being credited for, and
+inverting an attenuated $\mathrm{ISF}$ therefore \emph{overstates} the dose ---
+the dangerous direction. The window is calibrated on open-loop expectations
+deliberately: it stops the inversion, it does not grade the estimate.
+
+\paragraph{An amplitude cap at 2.5-fold} limits the peak-to-trough ratio of
+either profile. One subject fits a 4.3-fold swing in $\mathrm{ISF}$ whose
+held-out skill genuinely improves over the flat profile (0.259 against 0.226),
+so it is not simple overfitting. But the gain is indexed by the clock hour a
+dose was given, which means anything systematically different about meals at
+different times of day is absorbed into it --- and breakfast carbohydrate is
+the most commonly underestimated meal, while an underestimated meal looks
+exactly like insulin failing to work. Measured circadian variation in insulin
+sensitivity is roughly 1.3- to 2-fold, so a 4-fold swing taken literally would
+imply a breakfast carbohydrate ratio four times the midnight one. The cap is
+the safe direction; the uncapped value is reported separately so the finding is
+not lost.
 
 \subsection{The basal profile}
 
@@ -1081,30 +1204,29 @@ diagnostics only, and are never themselves labelled a setting.
 
 $R(h)$ is the rate the closed loop settled on when it had nothing else to fix:
 the median, over the whole record, of delivered basal plus automatic bolus
-converted to U/h, taken over every five-minute sample in hour $h$ that lies in
-a \emph{fasting segment} --- no carbohydrate entry and no user bolus in the
-preceding 240 minutes nor the following 60. The median rather than the mean,
-because AID rates are spiky: zero through a suspend, at the ceiling through a
-correction.
+converted to U/h, over every five-minute sample in hour $h$ lying in a
+\emph{fasting segment} --- no carbohydrate and no user bolus in the preceding
+240 minutes nor the following 60. The median rather than the mean, because AID
+rates are spiky: zero through a suspend, at the ceiling through a correction.
 
-$r(h)$ is the residual glucose trend in those same fasting samples, in mg/dL
-per hour, taken as the median over segments of the OLS slope of CGM across a
-one-hour span centred in hour $h$.
+$r(h)$ is the residual glucose trend in those same samples, in mg/dL per hour,
+the median over segments of the OLS slope of CGM across a one-hour span centred
+in hour $h$.
 
 There is deliberately no flatness \emph{filter}, because flatness is the thing
 being measured. If glucose was already flat while fasting then $r(h) = 0$ and
-no adjustment is made; $r(h)$ is precisely the extent to which the current
-delivery failed to hold the line. The correction $r(h)/s_i(h)$ is then ordinary
-basal-test arithmetic --- a rise of $r$ mg/dL/h is cancelled by $r/\mathrm{ISF}$
-extra U/h --- and is the one place the fitted model feeds back into the basal
-number. It is clipped so that a CGM artefact cannot produce an absurd
-recommendation, and an hour with fewer than twelve fasting samples is emitted
-as null, with per-hour coverage counts reported so a reader can see which hours
-are thin.
+no adjustment is made; $r(h)$ is precisely the extent to which current delivery
+failed to hold the line. The correction $r(h)/s_i(h)$ is ordinary basal-test
+arithmetic and is the one place the fitted model feeds back into the basal
+number. It is clipped so a CGM artefact cannot produce an absurd
+recommendation, an hour with fewer than twelve fasting samples is emitted as
+null, and the drift correction is \emph{suppressed entirely} when
+$\mathrm{ISF}$ fails its credibility gate --- dividing by a number known to be
+wrong would launder it into a basal rate even under a clip.
 
 The 240-minute clear-window requirement is a deliberate relaxation relative to
-the fitting path, which uses 600. Quiet windows at 600 minutes need roughly
-fourteen clear hours and therefore exist essentially only overnight
+the fitting path's 600. Quiet windows at 600 minutes need roughly fourteen
+clear hours and so exist essentially only overnight
 (Section~\ref{sec:windows}); they cannot give 24-hour coverage at all. At 240
 minutes essentially all of a meal's absorption and about 95\% of a rapid
 analogue's action are complete under the fitted kernels, and daytime hours
@@ -1116,10 +1238,20 @@ $\mathrm{corr}(\mathrm{CGM}, \mathrm{basal})$ is $+0.62$ and $+0.66$ for two
 subjects measured. So $\mathrm{basal}(h)$ is ``what the loop actually did when
 left alone, plus a correction for the drift it failed to cancel''. It describes
 a closed-loop system near steady state. It is \emph{not} an open-loop basal
-requirement and \emph{not} what a clinical basal test would return. For someone
-who will remain on an AID system it is arguably the more actionable number; it
-is simply not the quantity the phrase ``basal rate'' denotes in an open-loop
-context.
+requirement and \emph{not} what a clinical basal test would return.
+
+\subsection{A negative result worth recording}
+
+Individual subjects show real circadian structure --- peak-to-trough ratios up
+to 2.45 after capping --- but \textbf{the phase does not align across
+subjects}. The cohort median profile is consequently almost flat: about 1.03 to
+1.04 overnight, a trough of 0.93 around 18:00, roughly 1.12 peak to trough.
+
+So individual circadian structure is detectable, while a common population
+phase is not, at least not through this estimator. That is worth stating
+plainly, because a cohort-averaged ``dawn phenomenon'' profile would have been
+the expected result and reporting only the individual profiles would quietly
+imply one exists.
 
 \subsection{Scope of this stage}
 
@@ -1165,14 +1297,15 @@ essential part of the output, not an appendix to it.
   \node[box,below=of e] (f) {\textbf{6. Render.} \code{post\_meal\_model\_predictions}
     --- per-day overlays decomposed into carbohydrate, insulin and reversion
     terms.};
-  \node[box,below=of f] (g) {\textbf{7. Derive settings.} Hour-of-day profiles
-    for basal rate, correction factor and carbohydrate ratio.
-    \textcolor{carb}{(planned; Section~\ref{sec:pump})}};
+  \node[box,below=of f] (g) {\textbf{7. Derive settings.}
+    \code{derive\_pump\_settings} --- hour-of-day profiles for basal rate,
+    correction factor and carbohydrate ratio, with per-setting gates and an
+    explicit refusal path (Section~\ref{sec:pump}).};
   \foreach \i/\j in {a/b,b/c,c/d,d/e,e/f,f/g}{\draw[arrow] (\i) -- (\j);}
 \end{tikzpicture}
-\caption{The pipeline end to end. Steps 1--6 are implemented as described and
-produced the results of Section~\ref{sec:results}; step 7 is specified but not
-yet shipped.}
+\caption{The pipeline end to end. Every step is implemented; steps 1--6
+produced the results of Section~\ref{sec:results} and step 7 the settings of
+Section~\ref{sec:pump}.}
 \label{fig:pipeline}
 \end{figure}
 

@@ -1,0 +1,11 @@
+{
+ "n_subjects": 24,
+ "roundness_spearman_rho": 0.077408134032563,
+ "roundness_spearman_p": 0.7192085049551317,
+ "cv_spearman_rho": -0.308695652173913,
+ "cv_spearman_p": 0.1421899144300473,
+ "roundness_range": [
+  0.3150684931506849,
+  1.0
+ ]
+}
