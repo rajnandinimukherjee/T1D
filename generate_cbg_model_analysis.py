@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Create a daily true-CGM versus CBG-model comparison plot.
 
-The CBG model includes carbohydrate absorption, basal insulin, meal boluses,
-non-meal/correction boluses, and continuing insulin-on-board effects.
+The CBG model includes carbohydrate absorption, user-initiated boluses, and
+closed-loop insulin (AID basal deviation plus automatic boluses), each as a
+cumulative response; see cbg_model_analysis.py for the equation.
 
 Example:
     python3 generate_cbg_model_analysis.py --patient 6 --date 09-12-2023
@@ -49,8 +50,12 @@ def parse_args() -> argparse.Namespace:
         help="Use the built-in illustrative parameters instead of the subject-specific fitted values.",
     )
     parser.add_argument(
-        "--insulin-window-minutes", type=float, default=None, metavar="MINUTES",
-        help="Override fitted insulin-action and IOB duration for this plot only.",
+        "--insulin-peak-minutes", type=float, default=None, metavar="MINUTES",
+        help=(
+            "Override the fitted insulin action peak for this plot only. The "
+            "cumulative response curve has no hard end, so this single peak "
+            "time replaces the old separate action/IOB durations."
+        ),
     )
     return parser.parse_args()
 
@@ -75,17 +80,10 @@ def main() -> None:
             parameters = load_optimized_parameters(parameters_dir, args.patient)
         except (FileNotFoundError, ValueError) as error:
             raise SystemExit(str(error)) from error
-    if args.insulin_window_minutes is not None:
-        if args.insulin_window_minutes <= parameters.insulin_peak_minutes:
-            raise SystemExit(
-                "--insulin-window-minutes must exceed the active insulin peak "
-                f"({parameters.insulin_peak_minutes:g} minutes)."
-            )
-        parameters = replace(
-            parameters,
-            insulin_duration_minutes=args.insulin_window_minutes,
-            iob_duration_minutes=args.insulin_window_minutes,
-        )
+    if args.insulin_peak_minutes is not None:
+        if args.insulin_peak_minutes <= 0:
+            raise SystemExit("--insulin-peak-minutes must be positive.")
+        parameters = replace(parameters, insulin_peak_minutes=args.insulin_peak_minutes)
     data = add_iob_column(load_patient_data(data_dir, args.patient), parameters)
     selected_date = parse_date(args.date)
     day = data[data["date"].eq(selected_date)]
