@@ -16,6 +16,7 @@ python3 doc/scripts/survey_dataset.py        # cohort numbers -> figures/survey.
 python3 doc/scripts/make_figures.py          # from the data and the live model
 python3 doc/scripts/make_results_figure.py   # from the shipped fit
 python3 doc/scripts/make_overlay_figure.py   # fitted vs literature parameters
+python3 doc/scripts/make_subject_summary_figures.py  # the three worked subjects
 python3 doc/scripts/carb_granularity_check.py  # the regression-dilution test
 python3 doc/scripts/make_parameter_table.py  # figures/parameter_table.tex
 latexmk -pdf -cd doc/analysis_chain.tex
@@ -38,6 +39,16 @@ figures need did not exist in schema 1, and reading one produced a confusing
 
 If a script reports a schema mismatch, re-run `fit_cbg_model_parameters.py` to
 regenerate the store.
+
+`make_subject_summary_figures.py` also reads `Derived Pump Settings/`, for the
+hour-of-day parameters, so `derive_pump_settings.py` has to have been run. It
+picks its three worked subjects — best, cohort-median and weakest held-out
+skill, among the subjects the pump stage derived — from the stores rather than
+from a hard-coded list, so the worked examples follow the fit. It also
+recomputes each one's in-sample metrics and compares them against the store's
+`metrics_after`, and stops on a disagreement; that check is deliberately not
+run against `holdout_test`, which is a refit on the training days and so a
+different quantity.
 
 ## Provenance of the numbers
 

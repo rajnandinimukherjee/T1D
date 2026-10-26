@@ -1039,6 +1039,78 @@ fit flags that subject's \emph{carbohydrate} sensitivity as unidentified, but
 its insulin sensitivity is no more trustworthy, and the bound marker is there
 so neither reads as a measurement.
 
+\subsection{Three subjects, in full}
+\label{sec:worked}
+
+A median and a range say how the model does on average. They do not say what a
+good or a bad subject actually \emph{looks} like, and the difference between
+$+26.7\%$ and $+0.8\%$ held-out skill is not obvious from the numbers alone.
+Figure~\ref{fig:worked} draws three subjects in full.
+
+They are chosen by a stated rule rather than by eye: among the 22 subjects for
+which the pump-settings stage of Section~\ref{sec:pump} derived a profile, the
+best held-out skill (subject 10, $+26.7\%$), the one closest to the cohort
+median (subject 6, $+11.9\%$ --- it \emph{is} the median), and the weakest
+(subject 12, $+0.8\%$). The restriction matters and is not a way of flattering
+the worst case: the three subjects with the lowest skill in the cohort are
+precisely the three the pump stage \emph{refuses}
+(Section~\ref{sec:pumpgates}), so they have no hour-of-day parameters to show.
+Subject 12 is therefore the worst case that still produces a complete set of
+settings --- which is the more useful warning, because a refusal announces
+itself and a thin profile does not.
+
+One thing the panels are careful not to blur. The held-out skill quoted
+everywhere in this document comes from a refit on the training days alone,
+evaluated on the held-out days. The parameters in the store --- the ones these
+panels draw --- were fitted on every day. So the panels show the shipped model
+\emph{on} the held-out days rather than a strict out-of-sample prediction, and
+the two differ: $+27.8\%$ against $+26.7\%$ for subject 10 and $+11.9\%$
+against $+11.9\%$ for subject 6, but $+7.3\%$ against $+0.8\%$ for subject 12.
+That last gap is the finding, not a nuisance. A subject whose parameters
+transfer shows almost no gap; subject 12's parameters describe the days they
+were fitted on and lose most of that when the fit cannot see them.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_subject_examples.pdf}
+\caption{Three subjects, one row each, ordered best to weakest. \emph{Left:} a
+single held-out day, with one model trajectory per anchored window. The day is
+not chosen for looking good --- it is the held-out day whose own RMSE is
+closest to that subject's held-out RMSE, so it is a typical day for that
+subject. \emph{Centre:} predicted against observed over every held-out point,
+with the identity line; the annotation gives the model's RMSE and the
+flat-line baseline's on the same points. \emph{Right:} RMSE against time since
+the anchor, in 30-minute bins, for the model and for the baseline. Both curves
+are smallest at the shortest horizons, because every window is anchored on its
+own observed baseline and glucose has had little time to move away from it;
+what matters is how far they separate afterwards.}
+\label{fig:worked}
+\end{figure}
+
+The right-hand column is the most informative of the three, because it says
+\emph{where} in the window each subject's skill comes from, and the three
+answers are not the same shape.
+
+Subject 10 beats the baseline at every horizon and by a wide margin: its RMSE
+runs 31\% to 35\% below the flat line from 30 through 180 minutes, closing to
+within 5\% only in the final half-hour, once the excursion is largely over and
+there is little left to predict. That is what a working decomposition looks
+like --- the model is earning its skill across the whole absorption window.
+
+Subject 6, at the cohort median, earns almost nothing in the first hour
+(within 5\% of the baseline out to 90 minutes) and then pulls 15\% to 18\%
+below it between 90 and 210 minutes. Its advantage is concentrated in the tail
+of the window, which is consistent with a correctly-shaped but under-amplitude
+response: early on, ``glucose stays put'' is already a good prediction, and the
+kernels only start to pay once the excursion has developed.
+
+Subject 12 never improves on the flat line by more than about 10\% at any
+horizon, and in the first 30 minutes it is 4\% \emph{worse} than it. Its
+trajectories on the example day are close to flat against a trace that swings
+by more than 100 mg/dL. An RMSE of 50 mg/dL against a baseline of 54 is a fair
+summary: the model is not describing this subject, and the honest reading of
+its hour-of-day parameters in Section~\ref{sec:pump} has to start from that.
+
 % ===========================================================================
 \section{Identifiability: what the data can and cannot support}
 \label{sec:ident}
@@ -1425,6 +1497,89 @@ left alone, plus a correction for the drift it failed to cancel''. It describes
 a closed-loop system near steady state. It is \emph{not} an open-loop basal
 requirement and \emph{not} what a clinical basal test would return.
 
+\subsection{The same three subjects, hour by hour}
+\label{sec:workedhourly}
+
+Section~\ref{sec:worked} showed what a good, a middling and a weak fit look
+like as trajectories. Figure~\ref{fig:workedhourly} and Table~\ref{tab:hourly}
+show what this stage then makes of those same three subjects: the fitted gains
+as functions of hour of day, and the basal profile beside them. The table is
+the full 24-hour output, generated from \code{Derived Pump Settings/} rather
+than transcribed.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_subject_hourly.pdf}
+\caption{Hour-of-day profiles for the three worked subjects of
+Section~\ref{sec:worked}, one row each: carbohydrate sensitivity
+$\kappa(h)$, insulin sensitivity $\sigma(h)$, and the basal profile. The
+dotted line in each panel is that subject's own 24-hour mean. Every panel
+starts at zero so the profiles are comparable down the column --- an
+autoscaled axis turns a small ripple into a mountain. Grey bands in the basal
+column are hours with fewer than twelve fasting samples, emitted as null
+rather than interpolated. Subject 12's $\sigma(h)$ is drawn dashed because it
+fails the credibility gate: the number exists, and is tabulated, but nothing
+downstream is permitted to use it.}
+\label{fig:workedhourly}
+\end{figure}
+
+\input{figures/hourly_parameter_table.tex}
+
+Four things in those profiles are worth drawing out, and only the first is the
+sort of thing a reader would go looking for.
+
+\paragraph{Comparable amplitudes, scattered phases.} Subject 10's $\kappa(h)$
+moves over a narrow band, 2.83 to 3.23 mg/dL/g, and its $\sigma(h)$ over 17.1
+to 23.0 mg/dL/U --- a peak-to-trough ratio of 1.34. Subject 6 spans 12.4 to
+19.3 mg/dL/U, ratio 1.57; subject 12 spans 9.0 to 14.3, ratio 1.58. The three
+amplitudes are comparable, and the best-fitting subject has the
+\emph{smallest} of them, so circadian amplitude is not a proxy for how well
+the model describes a subject. The phases are not comparable at all:
+$\sigma(h)$ peaks at 06:00 for subject 10, at midnight for subject 6 and at
+11:00 for subject 12. That is the per-subject form of the cohort result in the
+next subsection --- structure in each individual, no shared timing across
+them.
+
+It is worth being explicit about the sign, because the obvious reading is the
+wrong one. $\sigma$ is mg/dL per unit, so a \emph{peak} is the hour at which
+insulin moves glucose furthest, that is, the hour of greatest sensitivity. A
+textbook dawn phenomenon is early-morning insulin \emph{resistance} and would
+therefore show as a dawn \emph{trough}. Subject 10's 06:00 peak is the
+opposite sign to that, and subject 12's 11:00 peak is not a dawn feature at
+all. These are three profiles, not three dawn curves, and reading physiology
+into them at $n=3$ --- from gains that Section~\ref{sec:ident} shows are only
+weakly separable in the first place --- is exactly the step this document
+declines to take.
+
+\paragraph{A full profile is emitted for a subject the model does not
+describe.} Subject 12's held-out skill is $+0.8\%$ --- the model is barely
+distinguishable from asserting that glucose does not move --- and this stage
+still produces 24 hours of $\kappa(h)$, $\sigma(h)$ and ICR$(h)$ for it. That
+is deliberate and is explained in Section~\ref{sec:pumpgates}: the gates test
+the \emph{shape} and the \emph{level} of the circadian profile, not whether
+the underlying subject-level fit was any good, and those are different
+questions. The weak fit is carried forward as a flag rather than a refusal.
+The practical consequence is that the numbers in subject 12's columns of
+Table~\ref{tab:hourly} are the most dangerous in this document: they are as
+precise-looking as subject 10's and mean considerably less.
+
+\paragraph{The gate fires on the level, and it fires here.} Subject 12's
+$\sigma(h)$ spans 9.0 to 14.3 mg/dL/U, so part of the day falls below the
+10 mg/dL/U floor of the credibility range. The correction factor is
+$1/\sigma$, so a number known to be wrong would become a dose; it is withheld
+for every hour, and the drift term $r(h)/s_i(h)$ in the basal profile is
+suppressed with it, leaving subject 12's basal column as delivered rate alone.
+ICR$(h)$ is still emitted, because the ratio $\sigma/\kappa$ survives the
+collinearity that sinks either gain on its own --- the distinction
+Section~\ref{sec:prior} draws, applied one hour at a time.
+
+\paragraph{Basal coverage is not 24 hours.} Subject 10 reaches 23 hours,
+subjects 6 and 12 reach 19 each; the gaps are daytime hours where the
+240-minute fasting requirement is rarely met, and they appear as grey bands in
+the figure and dashes in the table rather than as interpolated values. A
+profile with five missing hours is not a 24-hour basal schedule, and nothing
+downstream should treat it as one.
+
 \subsection{A negative result, and an attempt to explain it}
 
 Individual subjects show real circadian structure --- peak-to-trough ratios up
@@ -1615,6 +1770,7 @@ From the repository root, with the dataset unpacked so that
 python3 doc/scripts/survey\_dataset.py\\
 python3 doc/scripts/make\_figures.py\\
 python3 doc/scripts/make\_results\_figure.py\\
+python3 doc/scripts/make\_subject\_summary\_figures.py\\
 latexmk -pdf -cd doc/analysis\_chain.tex
 \end{quote}
 
@@ -1628,6 +1784,17 @@ than reimplemented --- so a change to the kernels or to window selection
 changes the figures on the next run. \code{make\_results\_figure.py} reads the
 shipped parameter store and requires schema version 2; it refuses an older
 store rather than silently reading absent fields.
+
+\code{make\_subject\_summary\_figures.py} builds Figures~\ref{fig:worked}
+and~\ref{fig:workedhourly} and Table~\ref{tab:hourly}. It chooses its three
+subjects by the rule in Section~\ref{sec:worked} rather than by a hard-coded
+list, so the worked examples follow the fit if the fit changes, and it
+recomputes each subject's in-sample metrics through \code{prepare\_fit\_data}
+and checks them against the store's \code{metrics\_after}: a disagreement
+between the store and the model code stops the run instead of producing a
+plausible-looking figure. It needs both \code{Optimized CBG Model Parameters/}
+and \code{Derived Pump Settings/}, so \code{derive\_pump\_settings.py} must have
+been run first.
 
 % ===========================================================================
 \begin{thebibliography}{9}
