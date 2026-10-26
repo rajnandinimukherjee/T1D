@@ -231,6 +231,88 @@ Interpretation and limits
 The CBG response overlay is intended for retrospective visual comparison with
 CGM records, not insulin dosing or clinical decision-making.
 
+Hour-of-day pump settings
+-------------------------
+`derive_pump_settings.py` turns a fitted response model into the three
+profiles an insulin pump is tuned with -- basal rate, correction factor and
+insulin-to-carbohydrate ratio -- at one value per hour of the day. It reads
+"Optimized CBG Model Parameters/" and writes "Derived Pump Settings/", one
+JSON per subject plus `settings_summary.json`.
+
+      python3 derive_pump_settings.py
+      python3 derive_pump_settings.py --patient 6
+      python3 derive_pump_settings.py --icr-prior-strength 0
+
+Each gain becomes a low-order Fourier series in the clock hour the dose was
+given. Because the model is linear in its gains, that expansion splits one
+design column into 2M+1 columns, each the original reweighted by a basis
+function, so the model stays linear and the closed-form gain solve carries
+over unchanged. The shapes stay at subject level: a 24-point profile on an
+absorption time constant is not identifiable here. How much diurnal
+structure to keep is chosen by held-out skill, and the flat profile is
+always a candidate, so "this subject's data do not support a time-varying
+setting" is a reachable answer -- subjects 7, 18 and 20 reach it.
+
+The carbohydrate-ratio prior acts only on the constant term of each series.
+Since every harmonic integrates to zero over a day, that pins the daily
+average -- which the data cannot pin -- while leaving the hour-of-day shape
+to the data. So the LEVEL of the ICR substantially restates the subject's
+existing pump setting and is flagged `icr_level_prior_dominated`; the SHAPE
+is estimated. Read the shape, treat the level as a sanity check.
+
+Basal is not read off the gains, which work in changes relative to an anchor
+and so absorb a steady infusion. It is estimated from what the pump actually
+delivered during fasting segments -- no carbohydrate and no user bolus for
+four hours -- plus a correction r/ISF for whatever glucose drift the loop
+failed to cancel. These subjects are on AID, so this describes what the
+controller settled on, not an open-loop basal requirement, and it is not
+what a clinical basal test would measure.
+
+Gating is per setting rather than per subject. The correction factor is the
+reciprocal of ISF, so it is withheld whenever the fitted ISF leaves
+[10,150] mg/dL/U -- 8 of the 22 derived subjects -- while their ICR is still
+emitted, because the ICR is a RATIO of the two gains and survives a collapse
+that neither gain survives alone. An ISF of 1.7 would imply 53 units to
+correct a glucose of 200.
+
+A refusal is a deliberate result, not a gap. A subject that cannot be
+derived gets a record of {"status": "refused", "reason": ...} rather than no
+file, because which subjects were refused, and why, is itself a finding.
+Three subjects are refused, for two different reasons:
+
+  16, 17   Held-out skill -0.089 and -0.021. These have plenty of data; the
+           subject-level model simply does not beat a flat line on held-out
+           days, so an hour-of-day refinement of it cannot be meaningful.
+  23       `carb_sensitivity` is unidentified -- no carbohydrate events at
+           all -- and the fitter flags `insulin_sensitivity` with an
+           unconstrained estimate of -5.77 before clipping, insulin
+           apparently raising glucose, so the windows feeding it are
+           probably mislabelled.
+
+      python3 test_cbg_pump_settings.py
+
+  35 tests, runnable with or without pytest. The two carrying the most
+  weight check that zero harmonics reproduce the existing scalar solve
+  coefficient for coefficient, and that a known time-varying sensitivity is
+  recovered from synthetic data.
+
+NOTHING HERE IS A PUMP SETTING TO USE. These profiles are a retrospective
+description of recorded data. They are not validated against any clinical
+outcome, were not compared against a reference basal test, and derive from a
+model whose two principal gains are weakly identified and partly set by a
+prior. They must not be entered into an insulin pump and must not be used to
+calculate an insulin dose. Every output file repeats this in its
+`disclaimer` field.
+
+Written analysis
+----------------
+`doc/analysis_chain.tex` documents the whole chain end to end, from the raw
+records through the response model to these pump settings, and the built
+`doc/analysis_chain.pdf` is tracked so it can be read without a TeX install.
+`doc/README.md` gives the rebuild order. The figure scripts under
+`doc/scripts/` read the tracked parameter store directly and require
+schema_version 2.
+
 Machine-learning daily forecast:
 - `train_cgm_tcn_forecaster.py` trains a patient-specific causal Temporal
   Convolutional Network (TCN) against pre-date CGM history, minimising RMSE,

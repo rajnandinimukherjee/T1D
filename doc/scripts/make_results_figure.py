@@ -4,8 +4,8 @@ Run after the 25-subject fit has been written:
 
     python3 doc/scripts/make_results_figure.py
 
-Reads ``fit_summary.json`` from the parameter store (falling back to the copy
-in ``doc/figures/``) and writes ``fig_results.pdf``.
+Reads ``fit_summary.json`` from the parameter store and writes
+``fig_results.pdf``.
 """
 
 from __future__ import annotations
