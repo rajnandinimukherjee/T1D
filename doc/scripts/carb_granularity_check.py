@@ -61,7 +61,8 @@ def roundness(values: np.ndarray) -> float:
 
 
 def main() -> None:
-    summary = json.loads((FIGURES / "fit_summary.json").read_text())
+    store = ROOT / "Optimized CBG Model Parameters" / "fit_summary.json"
+    summary = json.loads(store.read_text())
     rows = []
     for subject in summary["subjects"]:
         # Select on whether *carb sensitivity* is usable, not on overall fit

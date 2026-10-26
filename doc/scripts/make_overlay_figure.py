@@ -43,11 +43,10 @@ DATE = "2023-12-09"
 def fitted_parameters(patient: int) -> GlucoseResponseParameters:
     """Build the parameter object from the synced per-subject record.
 
-    Read from doc/figures/subjects/ rather than through
-    ``load_optimized_parameters``: a checkout may hold a stale schema-1
-    parameter store, and this script should document the shipped fit.
+    Read straight from the tracked store, rejecting a schema mismatch rather
+    than reading a record whose gain fields may be absent.
     """
-    path = FIGURES / "subjects" / f"Subject {patient}.json"
+    path = ROOT / "Optimized CBG Model Parameters" / f"Subject {patient}.json"
     record = json.loads(path.read_text())
     if record.get("schema_version") != 2:
         raise SystemExit(f"{path} is not a schema-2 record")

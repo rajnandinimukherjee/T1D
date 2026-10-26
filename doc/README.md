@@ -12,7 +12,6 @@ Run from the **repository root**, with the AZT1D dataset unpacked so that
 `CGM Records/` sits beside the analysis modules:
 
 ```sh
-python3 doc/scripts/_sync_params.py          # copy the shipped fit into figures/
 python3 doc/scripts/survey_dataset.py        # cohort numbers -> figures/survey.json
 python3 doc/scripts/make_figures.py          # from the data and the live model
 python3 doc/scripts/make_results_figure.py   # from the shipped fit
@@ -30,13 +29,15 @@ generated from the fit rather than transcribed.
 
 ## The parameter store
 
-`_sync_params.py` copies `Optimized CBG Model Parameters/` into
-`figures/subjects/` and `figures/fit_summary.json`. Everything downstream reads
-those copies and requires `schema_version` 2, refusing an older store rather
-than silently reading absent fields. This matters in a git worktree, which may
-carry a stale schema-1 store from an older commit — the symptom is a `KeyError`
-on a gain field, or two failures in `test_cbg_model.py` complaining about
-schema version 1.
+The scripts read `Optimized CBG Model Parameters/` directly — the tracked store
+is the single source, and there is deliberately no copy of it under `doc/`.
+They require `schema_version` 2 and exit with a clear message on an older
+store rather than silently reading absent fields: the gain fields these
+figures need did not exist in schema 1, and reading one produced a confusing
+`KeyError` before the check was added.
+
+If a script reports a schema mismatch, re-run `fit_cbg_model_parameters.py` to
+regenerate the store.
 
 ## Provenance of the numbers
 

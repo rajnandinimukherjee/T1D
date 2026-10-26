@@ -26,29 +26,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from make_figures import AQUA, BLUE, GRAY, INK, ORANGE, save, tidy  # noqa: E402
 
-# The synced copy under doc/figures/ is authoritative. ``ROOT`` may be a
-# checkout holding a stale schema-1 parameter store, which silently lacks the
-# gain fields and produced a confusing KeyError before this was pinned down.
-SYNCED = FIGURES / "fit_summary.json"
+# The tracked parameter store is authoritative. A schema-1 store is rejected
+# with a clear message rather than read: it silently lacks the gain fields, and
+# reading one produced a confusing KeyError before this check existed.
 STORE = ROOT / "Optimized CBG Model Parameters" / "fit_summary.json"
 REQUIRED_SCHEMA = 2
 
 
 def load_summary() -> dict:
-    for path in (SYNCED, STORE):
-        if not path.is_file():
-            continue
-        summary = json.loads(path.read_text())
-        version = summary.get("schema_version")
-        if version != REQUIRED_SCHEMA:
-            print(f"  skipping {path}: schema_version {version}, need {REQUIRED_SCHEMA}")
-            continue
-        print(f"  reading {path}")
-        return summary
-    raise SystemExit(
-        f"no schema-{REQUIRED_SCHEMA} fit summary found; copy the current "
-        f"fit_summary.json from the parameter store to {SYNCED}"
-    )
+    if not STORE.is_file():
+        raise SystemExit(f"no parameter store at {STORE}")
+    summary = json.loads(STORE.read_text())
+    version = summary.get("schema_version")
+    if version != REQUIRED_SCHEMA:
+        raise SystemExit(
+            f"{STORE} is schema_version {version}, but this script needs "
+            f"{REQUIRED_SCHEMA}. Re-run fit_cbg_model_parameters.py to "
+            f"regenerate the store."
+        )
+    print(f"  reading {STORE}")
+    return summary
 
 
 def figure_results() -> None:

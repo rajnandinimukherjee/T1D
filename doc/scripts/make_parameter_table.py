@@ -20,14 +20,17 @@ REQUIRED_SCHEMA = 2
 
 
 def subject_record(patient: int) -> dict | None:
-    """Per-subject JSON, preferring a local copy over the live store."""
-    for base in (FIGURES / "subjects", STORE):
-        path = base / f"Subject {patient}.json"
-        if path.is_file():
-            record = json.loads(path.read_text())
-            if record.get("schema_version") == REQUIRED_SCHEMA:
-                return record
-    return None
+    """Per-subject JSON from the tracked parameter store.
+
+    A record at the wrong schema version is treated as absent rather than
+    read: the fields this table needs were added in schema 2, and a silent
+    partial read is worse than a dash.
+    """
+    path = STORE / f"Subject {patient}.json"
+    if not path.is_file():
+        return None
+    record = json.loads(path.read_text())
+    return record if record.get("schema_version") == REQUIRED_SCHEMA else None
 
 
 def fmt(value: float | None, places: int = 2, dash: str = "--") -> str:
@@ -46,7 +49,7 @@ def gain_cell(value: float | None, error: float | None) -> str:
 
 
 def main() -> None:
-    summary = json.loads((FIGURES / "fit_summary.json").read_text())
+    summary = json.loads((STORE / "fit_summary.json").read_text())
     lines: list[str] = []
     missing_detail: list[int] = []
 
