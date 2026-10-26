@@ -132,9 +132,29 @@ thousands of correlated points is not on its own evidence that a model works.
 the same drug estimated from independent evidence, so agreement corroborates
 the decomposition.
 
-Subject 23 has no recorded carbohydrate events; its record is marked
-"partially_identified" with carb_sensitivity listed under
-`unidentified_parameters`, rather than inventing a fit.
+When a number should not be trusted
+-----------------------------------
+A gain can be reported as a number and still mean nothing. Each record
+carries a `caveats` list -- one plain sentence per such gain -- and the same
+information keyed by gain name in `gain_caveats`, so code can gate on the
+gains it actually uses rather than parse prose. `fit_status` becomes
+"partially_identified" whenever any caveat applies. Three cases arise:
+
+- Nothing in the record can inform the gain. Subject 23 logs no
+  carbohydrate at all, so its carb_sensitivity is undetermined, not zero.
+- The gain is pinned at a bound, so it is a constraint the fit ran into
+  rather than a value the data chose. Subjects 10 and 15, on the
+  closed-loop gain.
+- The gain is a clipped SIGN REVERSAL. Gains are solved a second time
+  without bounds, because a gain at zero may be small or may be held back
+  by the constraint, and those mean different things. Subject 23 again:
+  386 user boluses, 513 units, no carbohydrate logged, so its windows are
+  labelled "correction" when they are really meals with unlogged food, and
+  the unconstrained insulin sensitivity is -5.8. Reported as 0.00 that
+  reads as "does not respond to insulin". This is a caveat on the
+  correction-window strategy generally: such a window is only clean if
+  there really was no food, and an unlogged meal is indistinguishable from
+  a correction.
 
 Code that re-solves gains or rebuilds a design matrix should load a fit with
 `cbg_parameter_fitting.load_fit_record()`, not `load_optimized_parameters()`.
@@ -144,7 +164,31 @@ that has it on, because the reversion column is strong enough to absorb an
 entire post-meal excursion and drive both sensitivities to zero. The window
 selection matters for the same reason. `load_fit_record` returns the
 parameters together with `use_reversion`, `selection`, `icr_prior_strength`,
-`fit_status` and `unidentified_parameters`, plus an `is_usable` flag.
+`fit_status`, `unidentified_parameters`, `caveats`, `gain_caveats`, the
+held-out metrics and the identifiability block. Use `is_usable` for a
+conservative all-or-nothing gate, `gains_are_sound("carb_sensitivity",
+"insulin_sensitivity")` to gate on particular gains, and
+`generalises(threshold)` for held-out skill, which is a separate question:
+a fit can be perfectly identified and still describe held-out days barely
+better than a flat line.
+
+If you have an old parameter store
+----------------------------------
+`FIT_SCHEMA_VERSION` is 2. Both loaders REJECT a store written by any other
+version outright, with a message telling you to re-run
+`fit_cbg_model_parameters.py`. That is deliberate rather than strict: the
+model structure changed when version 1 was superseded -- transient response
+curves became cumulative, `food_duration_minutes`, `insulin_duration_minutes`
+and `iob_duration_minutes` were removed, `bolus_delay_minutes` stopped being
+fitted, and `insulin_sensitivity_auto` was added -- so a version-1 number is
+not merely stale, it denotes a different quantity. Reading one silently
+would be worse than failing. Regenerate with:
+
+      python3 fit_cbg_model_parameters.py
+
+Fitting a subset with `--patient` refreshes only those subjects' files and
+deliberately leaves `fit_summary.json` alone, since that file carries one
+settings block describing the whole cohort.
 
 Interpretation and limits
 -------------------------
@@ -155,9 +199,20 @@ Interpretation and limits
   insulin and takes over its job. It is OFF by default because these
   parameters exist to be interpreted. Turn it on when prediction is the goal.
 - Fitted sensitivities come out roughly 2-3x below what the rules of 500 and
-  1800 predict. That is expected rather than wrong: in closed-loop data the
-  controller damps excursions continuously, so what is measured is the
-  attenuated closed-loop response, not the open-loop physiological one.
+  1800 predict. Two explanations are at least equally plausible and this
+  analysis does not distinguish them: in closed-loop data the controller
+  damps excursions continuously, so what is measured may be an attenuated
+  closed-loop response rather than the open-loop physiological one; or
+  self-reported carbohydrate counts carry enough error to attenuate the
+  coefficient on them, with the carbohydrate-ratio prior then pulling
+  insulin sensitivity down alongside it. Testing carbohydrate-entry
+  granularity as a proxy for count error was null (Spearman rho = +0.08,
+  p = 0.72), but granularity measures precision while the error that would
+  drive attenuation is mostly accuracy, so that neither supports the second
+  explanation nor clears it. Separating them would need open-loop records
+  from the same subjects, or an independent measure of carb-count error.
+  Either way the practical warning holds: do not compare these values
+  against open-loop studies, and do not invert them to compute a dose.
 - Extended/dual-wave boluses (~100 rows dataset-wide) are treated as
   immediate.
 
