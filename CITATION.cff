@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+message: >-
+  This repository contains analysis code only. If you use it, please cite the
+  AZT1D dataset and its accompanying paper, listed under "references" below.
+title: AZT1D analysis code
+abstract: >-
+  Parameter fitting, CBG response modelling and TCN-based daily glucose
+  forecasting over the AZT1D real-world Type 1 Diabetes dataset.
+type: software
+authors:
+  - name: Repository author
+    email: r.mukherjee@ed.ac.uk
+    affiliation: University of Edinburgh
+references:
+  - type: article
+    title: "AZT1D: A Real-World Dataset for Type 1 Diabetes"
+    year: 2025
+    doi: 10.48550/arXiv.2506.14789
+    url: https://arxiv.org/abs/2506.14789
+    notes: Dataset paper, arXiv:2506.14789
+    authors:
+      - family-names: Khamesian
+        given-names: Saman
+      - family-names: Arefeen
+        given-names: Asiful
+      - family-names: Thompson
+        given-names: Bithika M.
+      - family-names: Grando
+        given-names: Maria Adela
+      - family-names: Ghasemzadeh
+        given-names: Hassan
+  - type: data
+    title: "AZT1D: A Real-World Dataset for Type 1 Diabetes"
+    year: 2025
+    version: "1"
+    publisher:
+      name: Mendeley Data
+    doi: 10.17632/gk9m674wcx.1
+    url: https://doi.org/10.17632/gk9m674wcx.1
+    license: CC-BY-4.0
+    authors:
+      - family-names: Khamesian
+        given-names: Saman
+      - family-names: Arefeen
+        given-names: Asiful
+      - family-names: Thompson
+        given-names: Bithika M.
+      - family-names: Grando
+        given-names: Adela
+      - family-names: Ghasemzadeh
+        given-names: Hassan

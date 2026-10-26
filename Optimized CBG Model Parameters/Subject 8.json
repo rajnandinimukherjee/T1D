@@ -1,0 +1,44 @@
+{
+  "fit_status": "success",
+  "fitted_parameters": [
+    "carb_sensitivity",
+    "insulin_sensitivity",
+    "food_peak_minutes",
+    "food_duration_minutes",
+    "bolus_delay_minutes",
+    "insulin_peak_minutes",
+    "insulin_duration_minutes"
+  ],
+  "fixed_or_derived_parameters": {
+    "iob_duration_minutes": "set equal to fitted insulin_duration_minutes; it does not affect glucose predictions",
+    "post_meal_window_minutes": "fixed evaluation window"
+  },
+  "metrics_after": {
+    "mae": 43.67648652554478,
+    "n": 8724,
+    "rmse": 58.2929574332446
+  },
+  "metrics_before": {
+    "mae": 60.923648160553235,
+    "n": 8724,
+    "rmse": 83.85037125289186
+  },
+  "n_days": 29,
+  "n_meals": 191,
+  "objective": "pooled pointwise post-meal CGM residuals, minimized with nonlinear least squares (RMSE)",
+  "optimizer_evaluations": 12,
+  "optimizer_message": "`ftol` termination condition is satisfied.",
+  "parameters": {
+    "bolus_delay_minutes": 59.08072741437283,
+    "carb_sensitivity": 0.7938580450140391,
+    "food_duration_minutes": 292.8859635276382,
+    "food_peak_minutes": 149.99999999733924,
+    "insulin_duration_minutes": 383.9573783173262,
+    "insulin_peak_minutes": 158.95737831732617,
+    "insulin_sensitivity": 20.064713874760187,
+    "iob_duration_minutes": 383.9573783173262,
+    "post_meal_window_minutes": 240.0
+  },
+  "patient": 8,
+  "schema_version": 1
+}

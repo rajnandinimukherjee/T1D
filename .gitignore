@@ -1,0 +1,29 @@
+# ---------------------------------------------------------------------------
+# AZT1D source data (third-party, see DATA.md). Not redistributed here.
+#   CGM Records/        ~11 MB   - core CSVs, one folder per subject
+#   Visual Statistics/  ~861 MB  - author-supplied PNG visualisations
+#   Manuscript.pdf      ~2.9 MB  - the dataset paper
+# Download from https://doi.org/10.17632/gk9m674wcx.1 and unpack here.
+# ---------------------------------------------------------------------------
+CGM Records/
+Visual Statistics/
+Manuscript.pdf
+
+# Generated figure/forecast outputs (regenerable from the scripts).
+# "Optimized CBG Model Parameters/" is deliberately NOT ignored: it is small
+# JSON and records the fitted per-subject parameters used by the analysis.
+Generated CBG Model Analysis/
+Generated ML Forecasts/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# PyTorch checkpoints
+*.pt
+
+# macOS
+.DS_Store

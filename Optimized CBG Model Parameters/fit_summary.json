@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "subjects": [
+    {
+      "patient": 1,
+      "fit_status": "success",
+      "parameters_file": "Subject 1.json",
+      "metrics_after": {
+        "n": 10089,
+        "mae": 31.798401125884286,
+        "rmse": 41.6329253504585
+      }
+    },
+    {
+      "patient": 2,
+      "fit_status": "success",
+      "parameters_file": "Subject 2.json",
+      "metrics_after": {
+        "n": 11294,
+        "mae": 48.10989485009142,
+        "rmse": 62.06887008404457
+      }
+    },
+    {
+      "patient": 3,
+      "fit_status": "success",
+      "parameters_file": "Subject 3.json",
+      "metrics_after": {
+        "n": 9332,
+        "mae": 53.22023166345048,
+        "rmse": 159.06130088395653
+      }
+    },
+    {
+      "patient": 4,
+      "fit_status": "success",
+      "parameters_file": "Subject 4.json",
+      "metrics_after": {
+        "n": 6272,
+        "mae": 38.95643990538193,
+        "rmse": 53.97654752508008
+      }
+    },
+    {
+      "patient": 5,
+      "fit_status": "success",
+      "parameters_file": "Subject 5.json",
+      "metrics_after": {
+        "n": 8130,
+        "mae": 36.2802046494085,
+        "rmse": 46.92370784416898
+      }
+    },
+    {
+      "patient": 6,
+      "fit_status": "success",
+      "parameters_file": "Subject 6.json",
+      "metrics_after": {
+        "n": 6651,
+        "mae": 28.97763602808541,
+        "rmse": 38.03926060811891
+      }
+    },
+    {
+      "patient": 7,
+      "fit_status": "success",
+      "parameters_file": "Subject 7.json",
+      "metrics_after": {
+        "n": 26432,
+        "mae": 38.43663501178809,
+        "rmse": 51.663476525733884
+      }
+    },
+    {
+      "patient": 8,
+      "fit_status": "success",
+      "parameters_file": "Subject 8.json",
+      "metrics_after": {
+        "n": 8724,
+        "mae": 43.67648652554478,
+        "rmse": 58.2929574332446
+      }
+    },
+    {
+      "patient": 9,
+      "fit_status": "success",
+      "parameters_file": "Subject 9.json",
+      "metrics_after": {
+        "n": 4424,
+        "mae": 45.60222780221345,
+        "rmse": 60.90933524404431
+      }
+    },
+    {
+      "patient": 10,
+      "fit_status": "success",
+      "parameters_file": "Subject 10.json",
+      "metrics_after": {
+        "n": 4666,
+        "mae": 83.59966126316071,
+        "rmse": 137.34382228100569
+      }
+    },
+    {
+      "patient": 11,
+      "fit_status": "success",
+      "parameters_file": "Subject 11.json",
+      "metrics_after": {
+        "n": 13891,
+        "mae": 43.93897288600816,
+        "rmse": 56.836502200125445
+      }
+    },
+    {
+      "patient": 12,
+      "fit_status": "success",
+      "parameters_file": "Subject 12.json",
+      "metrics_after": {
+        "n": 6749,
+        "mae": 40.25567569853221,
+        "rmse": 53.16313225488367
+      }
+    },
+    {
+      "patient": 13,
+      "fit_status": "success",
+      "parameters_file": "Subject 13.json",
+      "metrics_after": {
+        "n": 7037,
+        "mae": 28.235071938964033,
+        "rmse": 37.28122623198018
+      }
+    },
+    {
+      "patient": 14,
+      "fit_status": "success",
+      "parameters_file": "Subject 14.json",
+      "metrics_after": {
+        "n": 10953,
+        "mae": 23.459850461118954,
+        "rmse": 30.71746039630136
+      }
+    },
+    {
+      "patient": 15,
+      "fit_status": "success",
+      "parameters_file": "Subject 15.json",
+      "metrics_after": {
+        "n": 2014,
+        "mae": 49.45485760227772,
+        "rmse": 66.40441883732704
+      }
+    },
+    {
+      "patient": 16,
+      "fit_status": "success",
+      "parameters_file": "Subject 16.json",
+      "metrics_after": {
+        "n": 4718,
+        "mae": 59.391702570110695,
+        "rmse": 116.59089112734206
+      }
+    },
+    {
+      "patient": 17,
+      "fit_status": "success",
+      "parameters_file": "Subject 17.json",
+      "metrics_after": {
+        "n": 4850,
+        "mae": 41.85332901377675,
+        "rmse": 57.66589924044528
+      }
+    },
+    {
+      "patient": 18,
+      "fit_status": "success",
+      "parameters_file": "Subject 18.json",
+      "metrics_after": {
+        "n": 4053,
+        "mae": 43.34158921284798,
+        "rmse": 61.18570512675878
+      }
+    },
+    {
+      "patient": 19,
+      "fit_status": "success",
+      "parameters_file": "Subject 19.json",
+      "metrics_after": {
+        "n": 7776,
+        "mae": 33.73711033317476,
+        "rmse": 48.65108854125324
+      }
+    },
+    {
+      "patient": 20,
+      "fit_status": "success",
+      "parameters_file": "Subject 20.json",
+      "metrics_after": {
+        "n": 6778,
+        "mae": 32.59148772745705,
+        "rmse": 41.15129375801509
+      }
+    },
+    {
+      "patient": 21,
+      "fit_status": "success",
+      "parameters_file": "Subject 21.json",
+      "metrics_after": {
+        "n": 6441,
+        "mae": 48.943616951348005,
+        "rmse": 64.09940055960337
+      }
+    },
+    {
+      "patient": 22,
+      "fit_status": "success",
+      "parameters_file": "Subject 22.json",
+      "metrics_after": {
+        "n": 7252,
+        "mae": 28.615645430928662,
+        "rmse": 38.35281690498111
+      }
+    },
+    {
+      "patient": 23,
+      "fit_status": "insufficient_meal_data",
+      "parameters_file": "Subject 23.json",
+      "metrics_after": null
+    },
+    {
+      "patient": 24,
+      "fit_status": "success",
+      "parameters_file": "Subject 24.json",
+      "metrics_after": {
+        "n": 6654,
+        "mae": 32.11006764575822,
+        "rmse": 41.749657081493275
+      }
+    },
+    {
+      "patient": 25,
+      "fit_status": "success",
+      "parameters_file": "Subject 25.json",
+      "metrics_after": {
+        "n": 7415,
+        "mae": 45.50638946657683,
+        "rmse": 62.44377836144483
+      }
+    }
+  ]
+}

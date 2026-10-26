@@ -1,0 +1,18 @@
+{
+  "fit_status": "insufficient_meal_data",
+  "message": "No positive CarbSize entries with a CGM reading were found.",
+  "n_days": 48,
+  "parameters": {
+    "bolus_delay_minutes": 10.0,
+    "carb_sensitivity": 3.0,
+    "food_duration_minutes": 240.0,
+    "food_peak_minutes": 60.0,
+    "insulin_duration_minutes": 300.0,
+    "insulin_peak_minutes": 75.0,
+    "insulin_sensitivity": 35.0,
+    "iob_duration_minutes": 300.0,
+    "post_meal_window_minutes": 240.0
+  },
+  "patient": 23,
+  "schema_version": 1
+}
