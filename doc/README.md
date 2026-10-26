@@ -18,9 +18,14 @@ python3 doc/scripts/make_results_figure.py   # from the shipped fit
 python3 doc/scripts/make_overlay_figure.py   # fitted vs rule-of-thumb gains
 python3 doc/scripts/carb_granularity_check.py  # the regression-dilution test
 python3 doc/scripts/shape_sensitivity_check.py # the hyperparameter sweep
+python3 doc/scripts/make_icr_figure.py       # from the derived pump settings
 python3 doc/scripts/make_parameter_table.py  # figures/parameter_table.tex
 latexmk -pdf -cd doc/analysis_chain.tex
 ```
+
+`make_icr_figure.py` reads `Derived Pump Settings/`, so it needs
+`derive_pump_settings.py` to have run against the current parameter store;
+every other script reads the store or the data directly.
 
 The scripts import `patient_data`, `cbg_model_analysis` and
 `cbg_parameter_fitting` from the repository root, so the figures track the

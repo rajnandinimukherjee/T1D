@@ -1706,12 +1706,73 @@ left alone, plus a correction for the drift it failed to cancel''. It describes
 a closed-loop system near steady state. It is \emph{not} an open-loop basal
 requirement and \emph{not} what a clinical basal test would return.
 
-\subsection{A negative result, and an attempt to explain it}
+\subsection{The derived carbohydrate ratio}
+\label{sec:icrprofile}
 
-Individual subjects show real circadian structure --- peak-to-trough ratios up
-to 2.34 after capping, with a median of 1.46 --- but \textbf{the phase does
-not align across subjects}. The cohort median profile is consequently almost flat: about 1.03 to
-1.04 overnight, a trough of 0.93 around 18:00, roughly 1.12 peak to trough.
+Of the three profiles this stage emits, the carbohydrate ratio is the one most
+worth drawing, and Figure~\ref{fig:icr} draws it for all 21 derived subjects.
+The reason is the split established in Section~\ref{sec:prior}: because the
+prior acts only on the constant term of each Fourier series and every harmonic
+integrates to zero over a day, the \emph{level} of the $\mathrm{ICR}$
+substantially restates the subject's own pump setting while the \emph{shape} is
+estimated from glucose. Dividing each subject by their own daily mean
+therefore removes precisely the prior-dominated part and plots only what the
+data determined. The absolute values, for reference, run from 1.6 to
+28.8 g/U with a median of 8.0.
+
+The individual profiles carry substantial diurnal structure --- a median
+peak-to-trough ratio of 1.88 and a maximum of 4.12 --- and the cohort median
+retains a modest common pattern of its own: it peaks at 1.13 around 02:00,
+falls to 0.87 by 15:00 and returns to 1.03 by 23:00, a 1.30-fold swing. Read
+as insulin per gram rather than grams per unit, that is \emph{less} insulin
+needed per gram overnight and most needed in the mid-afternoon.
+
+Two things should be said about that pattern before it is believed. First, its
+phase is wrong for a dawn phenomenon: the textbook effect would put peak
+insulin resistance between 04:00 and 08:00, and this trough sits at 15:00,
+seven hours later. It is therefore not evidence for the effect
+Section~\ref{sec:pump} set out to find, and it does not soften the negative
+result below. Second, $\mathrm{ICR}$ is a \emph{ratio} of two fitted gains, so
+a common pattern in it can arise from a diurnal pattern in either, and this
+figure cannot say which --- and in fact the insulin-sensitivity median of
+Section~\ref{sec:pumpnull} troughs at the same hour, 15:00, with a comparable
+1.23-fold swing. The two profiles share a phase because they share
+$s_i(h)$, so this figure is not independent evidence of anything the next
+section does not already report. It is here because the stage produces it and
+because its shape is the part not dictated by the prior, not as a finding
+about carbohydrate metabolism.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_icr_profile.pdf}
+\caption{The derived hour-of-day carbohydrate ratio, each subject normalised to
+their own daily mean so that only the estimated shape is shown and not the
+prior-dominated level. (a) All 21 subjects for which the stage emitted
+settings; the lines are uncoloured because with 21 of them identity is not
+recoverable from hue, and the panel's question is about spread. (b) The cohort
+median with its interquartile band. \textbf{Both panels share a $y$-axis},
+which is the point of the pairing: individual subjects swing by up to
+4.12-fold while the median flattens to 1.30, because the phases do not align.}
+\label{fig:icr}
+\end{figure}
+
+\begin{provisional}
+The cohort median profile in Figure~\ref{fig:icr}(b) is a median over 21
+subjects with no interval attached, and no test accompanies it. The
+interquartile band shows the spread of the subjects, not the uncertainty of
+the median.
+\end{provisional}
+
+\subsection{A negative result, and an attempt to explain it}
+\label{sec:pumpnull}
+
+The profile at issue here is the \emph{insulin sensitivity} one, not the
+carbohydrate ratio of Section~\ref{sec:icrprofile}. Individual subjects show
+real circadian structure in it --- peak-to-trough ratios up to 2.34 after
+capping, with a median of 1.46 --- but \textbf{the phase does not align across
+subjects}. The cohort median profile is consequently much flatter than the
+individuals that make it up: 1.13 at midnight falling to 0.92 by 15:00, a
+1.23-fold swing against the individual median of 1.46.
 
 The careful statement is not that there is no population dawn phenomenon, but
 that \emph{no common phase is detectable through this estimator on closed-loop
@@ -1813,18 +1874,20 @@ essential part of the output, not an appendix to it.
   \node[box,below=of b] (c) {\textbf{3. Design.} \code{design\_matrix} ---
     evaluate the four cumulative-response columns of \eqref{eq:model} at a
     trial shape vector $\boldsymbol\theta$.};
-  \node[box,below=of c] (d) {\textbf{4. Fit.} Variable projection: closed-form
-    bounded solve for the three gains inside a two-parameter search over the
-    shapes, with the 500/1800 prior row appended.};
+  \node[box,below=of c] (d) {\textbf{4. Fit.} One bounded linear solve for the
+    three gains, with the 500/1800 prior row appended; the two response shapes
+    are hyperparameters and are not searched over
+    (Section~\ref{sec:shapes}).};
   \node[box,below=of d] (e) {\textbf{5. Evaluate.} Day-level holdout, scored
     against the flat-line baseline; per-subject parameters persisted as JSON.};
   \node[box,below=of e] (f) {\textbf{6. Render.} \code{post\_meal\_model\_predictions}
     --- per-day overlays decomposed into carbohydrate, insulin and reversion
     terms.};
   \node[box,below=of f] (g) {\textbf{7. Derive settings.}
-    \code{derive\_pump\_settings} --- hour-of-day profiles for basal rate,
-    correction factor and carbohydrate ratio, with per-setting gates and an
-    explicit refusal path (Section~\ref{sec:pump}).};
+    \code{derive\_pump\_settings} --- hour-of-day profiles for the carbohydrate
+    ratio (Figure~\ref{fig:icr}), correction factor and basal rate, with
+    per-setting gates and an explicit refusal path
+    (Section~\ref{sec:pump}).};
   \foreach \i/\j in {a/b,b/c,c/d,d/e,e/f,f/g}{\draw[arrow] (\i) -- (\j);}
 \end{tikzpicture}
 \caption{The pipeline end to end. Every step is implemented; steps 1--6
