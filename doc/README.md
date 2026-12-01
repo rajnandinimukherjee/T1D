@@ -4,10 +4,14 @@
 
 The [CGM and logged-carbs pipeline](cgm_carbs_to_insulin_pipeline.md) uses
 both streams as inputs to predict half-hour bolus insulin and basal rate.
+The [network design](cgm_carbs_insulin_network.md) explains the layers and
+training settings.
 The [subject 8 report](cgm_carbs_to_insulin_subject8.md) includes the latest
 [run log](results/subject8_cgm_carbs_run_log.json), a
-[held-out day plot](figures/subject8_cgm_carbs_2024-02-06.png), and
+[held-out day plot](figures/subject8_cgm_carbs_heldout_day.png), and
 [per-day test errors](figures/subject8_cgm_carbs_test_rmse.png).
+Running `python3 train_cgm_carbs_to_insulin.py --patient 8` refreshes the
+report, run log, and both figures together.
 The [earlier CGM-only experiment](inverse_cgm_pipeline.md) is retained as a
 historical comparison.
 

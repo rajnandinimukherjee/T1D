@@ -5,7 +5,9 @@ This is the **current** neural inverse analysis, implemented by
 complete day's CGM trace **and logged carbohydrate entries** as inputs and
 estimates the recorded bolus insulin and basal rate throughout that day. The
 [subject 8 results](cgm_carbs_to_insulin_subject8.md), [run log](results/subject8_cgm_carbs_run_log.json),
-and [plots](#plots-and-run-log) come from the latest seed 7 run.
+and [plots](#plots-and-run-log) are refreshed together by each subject 8 run.
+The [network design document](cgm_carbs_insulin_network.md) gives the layer
+layout, parameter count, rationale, and hyperparameters.
 
 The earlier [CGM-only experiment](inverse_cgm_subject8.md) tried to predict
 carbs as a third output. That remains a separate historical comparison. In
@@ -97,12 +99,14 @@ $$
 {\sum_{d,b}v^c_{db}}.
 $$
 
-For subject 8, 18 days train (2024-01-12 to 2024-01-29), 5 validate
-(2024-01-30 to 2024-02-03), and 5 test (2024-02-04 to 2024-02-08).
-AdamW uses learning rate $10^{-3}$, weight decay $10^{-3}$, batch size 4
-days, and a maximum of 300 epochs. The checkpoint with the lowest mean
-scaled validation RMSE is retained, with patience 40. The seed 7 run chose
-epoch 57.
+Days are split chronologically. For $N$ eligible days, validation and test
+each receive $\max(3,\operatorname{round}(0.18N))$ days; the rest train.
+The [current report](cgm_carbs_to_insulin_subject8.md) lists the exact dates
+from the latest run. By default, AdamW uses learning rate $10^{-3}$, weight
+decay $10^{-3}$, batch size 4 days, and a maximum of 300 epochs. The
+checkpoint with the lowest mean scaled validation RMSE is retained, with
+patience 40 by default. The actual settings and selected epoch are recorded
+in the [run log](results/subject8_cgm_carbs_run_log.json).
 
 ## 4. Controlled comparisons and metrics
 
@@ -123,7 +127,7 @@ which is ignored by Git because it contains held-out time series.
 
 ## Plots and run log
 
-The [held-out day plot](figures/subject8_cgm_carbs_2024-02-06.png) shows the
+The [held-out day plot](figures/subject8_cgm_carbs_heldout_day.png) shows the
 middle test day, selected by position rather than by its error. It displays
 CGM, logged carbs, recorded bolus and basal, and predictions with and without
 carbs. The [five-day error plot](figures/subject8_cgm_carbs_test_rmse.png)
@@ -131,14 +135,9 @@ compares bolus and basal RMSE on each test day. Both were generated from the
 detailed log by
 [`plot_cgm_carbs_insulin_run.py`](scripts/plot_cgm_carbs_insulin_run.py).
 
-To reproduce the summary, detailed log, and figures from locally installed
-AZT1D records, run from the repository root:
+To refresh the summary, detailed log, figures, and subject 8 report from
+locally installed AZT1D records, run from the repository root:
 
 ```bash
-python3 train_cgm_carbs_to_insulin.py --patient 8 --seed 7 \
-  --output doc/results/subject8_cgm_carbs_run_log.json \
-  --run-log 'Generated ML Forecasts/Subject 8/CGM Carbs to Insulin/run_log.json'
-python3 doc/scripts/plot_cgm_carbs_insulin_run.py \
-  --run-log 'Generated ML Forecasts/Subject 8/CGM Carbs to Insulin/run_log.json' \
-  --output-dir doc/figures
+python3 train_cgm_carbs_to_insulin.py --patient 8
 ```

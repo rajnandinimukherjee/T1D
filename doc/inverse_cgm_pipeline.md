@@ -4,7 +4,7 @@ This document describes the **first experiment**, in which carbs, boluses,
 and basal rates were all outputs. The [current pipeline](cgm_carbs_to_insulin_pipeline.md)
 uses **logged carbs as an input** and predicts bolus and basal insulin only.
 Its [latest run log](results/subject8_cgm_carbs_run_log.json) and
-[plots](cgm_carbs_to_insulin_subject8.md#plots-from-the-latest-run) are linked
+[plots](cgm_carbs_to_insulin_subject8.md#figures-from-this-run) are linked
 from the current results report.
 
 This document describes the pipeline implemented in

@@ -14,6 +14,8 @@ import argparse
 import copy
 import json
 import random
+import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -227,8 +229,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--patient", type=int, default=8)
     parser.add_argument("--data-dir", type=Path, default=Path(__file__).resolve().parent)
-    parser.add_argument("--output", type=Path, default=None, help="Summary JSON without patient time series")
-    parser.add_argument("--run-log", type=Path, default=None, help="Detailed JSON with held-out traces for plots")
+    parser.add_argument("--output", type=Path, default=None, help="Optional additional summary JSON path")
+    parser.add_argument("--run-log", type=Path, default=None, help="Optional additional detailed trace JSON path")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--epochs", type=int, default=300)
     parser.add_argument("--patience", type=int, default=40)
@@ -237,12 +239,38 @@ def main() -> None:
     args = parser.parse_args()
     result, test_days = run(args)
     encoded = json.dumps(result, indent=2, allow_nan=False)
-    if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(encoded + "\n")
-    if args.run_log:
-        args.run_log.parent.mkdir(parents=True, exist_ok=True)
-        args.run_log.write_text(json.dumps({"summary": result, "test_days": test_days}, indent=2, allow_nan=False) + "\n")
+    detailed = json.dumps({"summary": result, "test_days": test_days}, indent=2, allow_nan=False)
+
+    def write_json(path: Path, content: str) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content + "\n")
+
+    if args.patient == 8:
+        # Subject 8 is the documented experiment. A normal rerun refreshes its
+        # canonical log, figures, and report, regardless of optional copies.
+        root = Path(__file__).resolve().parent
+        summary_path = root / "doc/results/subject8_cgm_carbs_run_log.json"
+        trace_path = root / "Generated ML Forecasts/Subject 8/CGM Carbs to Insulin/run_log.json"
+        report_path = root / "doc/cgm_carbs_to_insulin_subject8.md"
+        write_json(trace_path, detailed)
+        subprocess.run([
+            sys.executable, str(root / "doc/scripts/plot_cgm_carbs_insulin_run.py"),
+            "--run-log", str(trace_path), "--output-dir", str(root / "doc/figures"),
+        ], check=True, stdout=subprocess.DEVNULL)
+        write_json(summary_path, encoded)
+        subprocess.run([
+            sys.executable, str(root / "doc/scripts/render_cgm_carbs_insulin_report.py"),
+            "--summary", str(summary_path), "--report", str(report_path),
+        ], check=True, stdout=subprocess.DEVNULL)
+        if args.output and args.output.resolve() != summary_path:
+            write_json(args.output, encoded)
+        if args.run_log and args.run_log.resolve() != trace_path:
+            write_json(args.run_log, detailed)
+    else:
+        if args.output:
+            write_json(args.output, encoded)
+        if args.run_log:
+            write_json(args.run_log, detailed)
     print(encoded)
 
 

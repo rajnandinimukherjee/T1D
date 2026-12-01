@@ -143,7 +143,7 @@ def main() -> None:
     if day is None:
         raise ValueError(f"{args.day} is not a held-out day in the run log")
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    day_path = args.output_dir / f"subject{summary['patient']}_cgm_carbs_{day['date']}.png"
+    day_path = args.output_dir / f"subject{summary['patient']}_cgm_carbs_heldout_day.png"
     test_path = args.output_dir / f"subject{summary['patient']}_cgm_carbs_test_rmse.png"
     plot_day(day, summary, day_path)
     plot_test_days(days, summary, test_path)

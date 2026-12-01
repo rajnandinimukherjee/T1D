@@ -17,6 +17,10 @@ Current neural insulin experiment: `train_cgm_carbs_to_insulin.py` takes a
 full day of CGM plus logged `CarbSize` as inputs and predicts half-hour bolus
 insulin and basal rate. See `doc/cgm_carbs_to_insulin_pipeline.md` for the
 method and `doc/cgm_carbs_to_insulin_subject8.md` for the run log and plots.
+The network layers and hyperparameters are in
+`doc/cgm_carbs_insulin_network.md`.
+Running `python3 train_cgm_carbs_to_insulin.py --patient 8` refreshes those
+results and figures automatically.
 The older `train_inverse_cgm_inputs.py` experiment used CGM alone and also
 tried to predict carbs; it is retained for comparison.
 

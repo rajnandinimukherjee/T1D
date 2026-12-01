@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "created_utc": "2026-12-01T10:45:29+00:00",
+  "created_utc": "2026-12-01T10:56:01+00:00",
   "training": {
     "epochs_max": 300,
     "patience": 40,
