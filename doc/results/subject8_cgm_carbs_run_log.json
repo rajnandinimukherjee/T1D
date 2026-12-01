@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-12-01T10:45:29+00:00",
+  "training": {
+    "epochs_max": 300,
+    "patience": 40,
+    "batch_size_days": 4,
+    "learning_rate": 0.001,
+    "weight_decay": 0.001,
+    "carb_scale_g": 20.0,
+    "insulin_scales": {
+      "bolus_u": 2.0,
+      "basal_u_per_hour": 0.5
+    }
+  },
+  "patient": 8,
+  "seed": 7,
+  "split": {
+    "train": [
+      "2024-01-12",
+      "2024-01-13",
+      "2024-01-14",
+      "2024-01-15",
+      "2024-01-16",
+      "2024-01-17",
+      "2024-01-18",
+      "2024-01-19",
+      "2024-01-20",
+      "2024-01-21",
+      "2024-01-22",
+      "2024-01-23",
+      "2024-01-24",
+      "2024-01-25",
+      "2024-01-26",
+      "2024-01-27",
+      "2024-01-28",
+      "2024-01-29"
+    ],
+    "validation": [
+      "2024-01-30",
+      "2024-01-31",
+      "2024-02-01",
+      "2024-02-02",
+      "2024-02-03"
+    ],
+    "test": [
+      "2024-02-04",
+      "2024-02-05",
+      "2024-02-06",
+      "2024-02-07",
+      "2024-02-08"
+    ]
+  },
+  "inputs_with_carbs": [
+    "five-minute CGM",
+    "CGM observation mask",
+    "logged carb grams per 30 minutes"
+  ],
+  "outputs": [
+    "bolus units per 30 minutes",
+    "mean basal units per hour"
+  ],
+  "glucose_training_mean": 160.49266052246094,
+  "glucose_training_sd": 50.33376693725586,
+  "with_carbs": {
+    "best_epoch": 57,
+    "validation_scaled_rmse_score": 0.16708374089231018,
+    "train": {
+      "bolus_u_per_30min": {
+        "rmse": 0.16784166020673633,
+        "mae": 0.10231034215043851,
+        "active_bin_rmse": 0.3258296717251207,
+        "daily_total_mae": 0.6763770054611895,
+        "actual_event_bins": 100,
+        "predicted_event_bins": 70,
+        "event_precision": 0.9714285714285714,
+        "event_recall": 0.68,
+        "event_f1": 0.8
+      },
+      "basal_u_per_hour": {
+        "rmse": 0.08272962937842936,
+        "mae": 0.059962382939989324
+      },
+      "scaled_rmse_score": 0.12469004443011344
+    },
+    "validation": {
+      "bolus_u_per_30min": {
+        "rmse": 0.21239256255840736,
+        "mae": 0.11483299598330632,
+        "active_bin_rmse": 0.42579184571899104,
+        "daily_total_mae": 0.9401910725980998,
+        "actual_event_bins": 28,
+        "predicted_event_bins": 20,
+        "event_precision": 0.9,
+        "event_recall": 0.6428571428571429,
+        "event_f1": 0.75
+      },
+      "basal_u_per_hour": {
+        "rmse": 0.11398560025270835,
+        "mae": 0.07772591199193682
+      },
+      "scaled_rmse_score": 0.16708374089231018
+    },
+    "test": {
+      "bolus_u_per_30min": {
+        "rmse": 0.18485443351479075,
+        "mae": 0.10455258176856054,
+        "active_bin_rmse": 0.36402191401988815,
+        "daily_total_mae": 1.149527184665203,
+        "actual_event_bins": 31,
+        "predicted_event_bins": 17,
+        "event_precision": 1.0,
+        "event_recall": 0.5483870967741935,
+        "event_f1": 0.7083333333333334
+      },
+      "basal_u_per_hour": {
+        "rmse": 0.10775609633458785,
+        "mae": 0.08155771369424958
+      },
+      "scaled_rmse_score": 0.15396970471328553
+    }
+  },
+  "without_carbs": {
+    "best_epoch": 41,
+    "validation_scaled_rmse_score": 0.26331767626120745,
+    "train": {
+      "bolus_u_per_30min": {
+        "rmse": 0.5630204284591588,
+        "mae": 0.27882205602514254,
+        "active_bin_rmse": 1.0741731058050814,
+        "daily_total_mae": 1.4278094640208616,
+        "actual_event_bins": 100,
+        "predicted_event_bins": 116,
+        "event_precision": 0.3620689655172414,
+        "event_recall": 0.42,
+        "event_f1": 0.3888888888888889
+      },
+      "basal_u_per_hour": {
+        "rmse": 0.09169714208513506,
+        "mae": 0.06736856249248624
+      },
+      "scaled_rmse_score": 0.23245224919992474
+    },
+    "validation": {
+      "bolus_u_per_30min": {
+        "rmse": 0.5911911087111117,
+        "mae": 0.28594103734625,
+        "active_bin_rmse": 1.1431956924630133,
+        "daily_total_mae": 1.3379872020334005,
+        "actual_event_bins": 28,
+        "predicted_event_bins": 27,
+        "event_precision": 0.3333333333333333,
+        "event_recall": 0.32142857142857145,
+        "event_f1": 0.32727272727272727
+      },
+      "basal_u_per_hour": {
+        "rmse": 0.11551989908342951,
+        "mae": 0.08143672520185219
+      },
+      "scaled_rmse_score": 0.26331767626120745
+    },
+    "test": {
+      "bolus_u_per_30min": {
+        "rmse": 0.5489262360062599,
+        "mae": 0.26079849760911505,
+        "active_bin_rmse": 1.054324907069541,
+        "daily_total_mae": 2.128932648897171,
+        "actual_event_bins": 31,
+        "predicted_event_bins": 22,
+        "event_precision": 0.36363636363636365,
+        "event_recall": 0.25806451612903225,
+        "event_f1": 0.3018867924528302
+      },
+      "basal_u_per_hour": {
+        "rmse": 0.11031555657482767,
+        "mae": 0.08332895278465001
+      },
+      "scaled_rmse_score": 0.24754711557639264
+    }
+  },
+  "clock_profile_baseline": {
+    "bolus_u_per_30min": {
+      "rmse": 0.5512197935903895,
+      "mae": 0.27466435350512186,
+      "active_bin_rmse": 0.9091032191402808,
+      "daily_total_mae": 1.7854444395336841,
+      "actual_event_bins": 31,
+      "predicted_event_bins": 25,
+      "event_precision": 0.52,
+      "event_recall": 0.41935483870967744,
+      "event_f1": 0.4642857142857143
+    },
+    "basal_u_per_hour": {
+      "rmse": 0.19675318796759023,
+      "mae": 0.14861410725040033
+    },
+    "scaled_rmse_score": 0.3345581363651876
+  },
+  "carb_linear_bolus_baseline": {
+    "intercept_u": 0.04850314763178378,
+    "slope_u_per_g": 0.09800827473749059,
+    "test": {
+      "bolus_u_per_30min": {
+        "rmse": 0.20128411219212108,
+        "mae": 0.112262339074869,
+        "active_bin_rmse": 0.40731701273345305,
+        "daily_total_mae": 0.611389029699672,
+        "actual_event_bins": 31,
+        "predicted_event_bins": 21,
+        "event_precision": 0.9047619047619048,
+        "event_recall": 0.6129032258064516,
+        "event_f1": 0.7307692307692307
+      },
+      "basal_u_per_hour": {
+        "rmse": 0.19675318796759023,
+        "mae": 0.14861410725040033
+      },
+      "scaled_rmse_score": 0.2470742160156205
+    }
+  }
+}

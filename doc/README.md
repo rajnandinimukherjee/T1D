@@ -1,5 +1,18 @@
 # Analysis documentation
 
+## Current neural insulin reconstruction
+
+The [CGM and logged-carbs pipeline](cgm_carbs_to_insulin_pipeline.md) uses
+both streams as inputs to predict half-hour bolus insulin and basal rate.
+The [subject 8 report](cgm_carbs_to_insulin_subject8.md) includes the latest
+[run log](results/subject8_cgm_carbs_run_log.json), a
+[held-out day plot](figures/subject8_cgm_carbs_2024-02-06.png), and
+[per-day test errors](figures/subject8_cgm_carbs_test_rmse.png).
+The [earlier CGM-only experiment](inverse_cgm_pipeline.md) is retained as a
+historical comparison.
+
+## Carbohydrate response model
+
 `analysis_chain.tex` documents the carbohydrate-driven glucose response
 pipeline end to end: the AZT1D data and its quirks, the response-kernel model,
 window extraction, the variable-projection estimator, the identifiability

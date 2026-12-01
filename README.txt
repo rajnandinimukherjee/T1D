@@ -13,6 +13,13 @@ The dataset itself is NOT in this repository. Download it from the DOI above
 and unpack it so that `CGM Records/` sits beside `patient_data.py`. See DATA.md
 for the full citation (BibTeX), the expected layout and the usage disclaimer.
 
+Current neural insulin experiment: `train_cgm_carbs_to_insulin.py` takes a
+full day of CGM plus logged `CarbSize` as inputs and predicts half-hour bolus
+insulin and basal rate. See `doc/cgm_carbs_to_insulin_pipeline.md` for the
+method and `doc/cgm_carbs_to_insulin_subject8.md` for the run log and plots.
+The older `train_inverse_cgm_inputs.py` experiment used CGM alone and also
+tried to predict carbs; it is retained for comparison.
+
 This dataset contains real-world data collected from 25 individuals with Type 1 Diabetes (T1D) using Automated Insulin Delivery (AID) systems.
 
 The folder is organized as follows:

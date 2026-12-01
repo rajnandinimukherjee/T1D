@@ -14,8 +14,9 @@ predicts two half-hour output streams:
 The supervised labels are the actual `TotalBolusInsulinDelivered` values
 (falling back to `CorrectionDelivered` if total is absent) and cleaned `Basal`
 rates. Carbs come from `CarbSize`; `FoodDelivered` is measured in insulin
-units and is not used as a carb input. The [earlier pipeline document](inverse_cgm_pipeline.md)
-details timestamp cleaning, five-minute alignment, and half-hour binning.
+units and is not used as a carb input. The [current pipeline](cgm_carbs_to_insulin_pipeline.md)
+details timestamp cleaning, five-minute alignment, half-hour binning, the
+network, and the loss.
 
 The CGM branch uses a width-five convolution and pools 288 readings into 48
 half-hour features. The 48 logged carb totals, divided by 20 g, are appended
@@ -87,6 +88,21 @@ test RMSE.
 Across seeds, mean test bolus RMSE was 0.194 U with carbs and 0.561 U
 without; mean basal RMSE was 0.109 and 0.119 U/hour, respectively.
 
+## Plots from the latest run
+
+The [seed 7 run log](results/subject8_cgm_carbs_run_log.json), created on
+2026-12-01, records the split, hyperparameters, best epochs, and metrics.
+It excludes individual patient readings. A detailed local run log with
+held-out traces is written to
+`Generated ML Forecasts/Subject 8/CGM Carbs to Insulin/run_log.json` and is
+ignored by Git. The plotting script reads that detailed log. The displayed
+day, 2024-02-06, is the middle of the five test days rather than a day
+selected for good performance.
+
+![Held-out subject 8 day with CGM, logged carbs, and insulin predictions](figures/subject8_cgm_carbs_2024-02-06.png)
+
+![Bolus and basal RMSE for each of the five held-out days](figures/subject8_cgm_carbs_test_rmse.png)
+
 ## Interpretation and reproduction
 
 For this patient, logged carb and bolus entries are strongly linked: the
@@ -105,9 +121,14 @@ real-time use.
 From the repository root, with the source data installed as in [`DATA.md`](../DATA.md):
 
 ```bash
-python3 train_cgm_carbs_to_insulin.py --patient 8 --seed 7
+python3 train_cgm_carbs_to_insulin.py --patient 8 --seed 7 \
+  --output doc/results/subject8_cgm_carbs_run_log.json \
+  --run-log 'Generated ML Forecasts/Subject 8/CGM Carbs to Insulin/run_log.json'
+python3 doc/scripts/plot_cgm_carbs_insulin_run.py \
+  --run-log 'Generated ML Forecasts/Subject 8/CGM Carbs to Insulin/run_log.json' \
+  --output-dir doc/figures
 ```
 
-The script prints train, validation, and test metrics as JSON, along with the
-clock-profile and linear baselines. It does not write patient records into
-version control.
+The training script prints train, validation, and test metrics as JSON, along
+with the clock-profile and linear baselines. The detailed log stays outside
+version control; the summary log and figures are tracked.

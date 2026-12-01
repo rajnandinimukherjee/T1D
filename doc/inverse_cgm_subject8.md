@@ -1,5 +1,10 @@
 # Inverse CGM experiment: subject 8
 
+This is the **earlier CGM-only experiment**. The
+[current model](cgm_carbs_to_insulin_pipeline.md) takes logged carbs as an
+input and predicts bolus and basal insulin only; see its
+[results and plots](cgm_carbs_to_insulin_subject8.md).
+
 ## Question and setup
 
 Can a neural network recover recorded carbohydrate and insulin inputs from a

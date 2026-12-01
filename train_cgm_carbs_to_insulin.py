@@ -14,6 +14,7 @@ import argparse
 import copy
 import json
 import random
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -95,7 +96,7 @@ def train_one(
     train_end: int,
     val_end: int,
     args: argparse.Namespace,
-) -> dict:
+) -> tuple[dict, np.ndarray]:
     # Reset before each ablation so the initialization and batch order match.
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -138,15 +139,21 @@ def train_one(
             model(torch.from_numpy(cgm[val_end:]), torch.from_numpy(carbs[val_end:])).numpy()
             * INSULIN_SCALE[None, :, None]
         )
-    return {
+    metrics = {
         "best_epoch": best_epoch, "validation_scaled_rmse_score": best_score,
         "train": evaluate(train_prediction, insulin[:train_end]),
         "validation": evaluate(validation_prediction, insulin[train_end:val_end]),
         "test": evaluate(test_prediction, insulin[val_end:]),
     }
+    return metrics, test_prediction
 
 
-def run(args: argparse.Namespace) -> dict:
+def json_series(values: np.ndarray) -> list[float | None]:
+    """Keep unknown basal rates as JSON null instead of nonstandard NaN."""
+    return [float(value) if np.isfinite(value) else None for value in values]
+
+
+def run(args: argparse.Namespace) -> tuple[dict, list[dict]]:
     torch.set_num_threads(1)
     dates, cgm, all_targets = make_days(load_patient_data(args.data_dir, args.patient))
     n_days = len(dates)
@@ -154,11 +161,12 @@ def run(args: argparse.Namespace) -> dict:
     train_end, val_end = n_days - n_val - n_test, n_days - n_test
     observed_training = cgm[:train_end, 0][cgm[:train_end, 1] > 0]
     glucose_mean, glucose_std = float(observed_training.mean()), float(observed_training.std())
+    glucose_for_log = cgm[:, 0].copy()
     cgm[:, 0] = np.clip((cgm[:, 0] - glucose_mean) / max(glucose_std, 1.0), -5, 5)
     carbs = (all_targets[:, 0] / CARB_SCALE).astype(np.float32)
     insulin = all_targets[:, 1:]
-    without_carbs = train_one(cgm, np.zeros_like(carbs), insulin, train_end, val_end, args)
-    with_carbs = train_one(cgm, carbs, insulin, train_end, val_end, args)
+    without_carbs, without_prediction = train_one(cgm, np.zeros_like(carbs), insulin, train_end, val_end, args)
+    with_carbs, with_prediction = train_one(cgm, carbs, insulin, train_end, val_end, args)
 
     clock_profile = np.nanmean(insulin[:train_end], axis=0)
     clock_prediction = np.broadcast_to(clock_profile[None, :, :], insulin[val_end:].shape)
@@ -172,7 +180,15 @@ def run(args: argparse.Namespace) -> dict:
     carb_linear_prediction[:, 0] = np.maximum(
         0, intercept + slope * all_targets[val_end:, 0]
     )
-    return {
+    summary = {
+        "schema_version": 1,
+        "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "training": {
+            "epochs_max": args.epochs, "patience": args.patience,
+            "batch_size_days": args.batch_size, "learning_rate": args.learning_rate,
+            "weight_decay": 1e-3, "carb_scale_g": CARB_SCALE,
+            "insulin_scales": {"bolus_u": 2.0, "basal_u_per_hour": 0.5},
+        },
         "patient": args.patient, "seed": args.seed,
         "split": {"train": dates[:train_end], "validation": dates[train_end:val_end], "test": dates[val_end:]},
         "inputs_with_carbs": ["five-minute CGM", "CGM observation mask", "logged carb grams per 30 minutes"],
@@ -186,24 +202,47 @@ def run(args: argparse.Namespace) -> dict:
             "test": evaluate(carb_linear_prediction, insulin[val_end:]),
         },
     }
+    test_days: list[dict] = []
+    for offset, day in enumerate(dates[val_end:]):
+        index = val_end + offset
+        test_days.append({
+            "date": day,
+            "cgm_mg_dl_5min": json_series(glucose_for_log[index]),
+            "cgm_observed_5min": cgm[index, 1].astype(int).tolist(),
+            "carbs_g_30min": json_series(all_targets[index, 0]),
+            "bolus_actual_u_30min": json_series(insulin[index, 0]),
+            "bolus_with_carbs_u_30min": json_series(with_prediction[offset, 0]),
+            "bolus_without_carbs_u_30min": json_series(without_prediction[offset, 0]),
+            "bolus_clock_u_30min": json_series(clock_prediction[offset, 0]),
+            "bolus_linear_u_30min": json_series(carb_linear_prediction[offset, 0]),
+            "basal_actual_u_per_hour": json_series(insulin[index, 1]),
+            "basal_with_carbs_u_per_hour": json_series(with_prediction[offset, 1]),
+            "basal_without_carbs_u_per_hour": json_series(without_prediction[offset, 1]),
+            "basal_clock_u_per_hour": json_series(clock_prediction[offset, 1]),
+        })
+    return summary, test_days
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--patient", type=int, default=8)
     parser.add_argument("--data-dir", type=Path, default=Path(__file__).resolve().parent)
-    parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--output", type=Path, default=None, help="Summary JSON without patient time series")
+    parser.add_argument("--run-log", type=Path, default=None, help="Detailed JSON with held-out traces for plots")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--epochs", type=int, default=300)
     parser.add_argument("--patience", type=int, default=40)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     args = parser.parse_args()
-    result = run(args)
-    encoded = json.dumps(result, indent=2)
+    result, test_days = run(args)
+    encoded = json.dumps(result, indent=2, allow_nan=False)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(encoded + "\n")
+    if args.run_log:
+        args.run_log.parent.mkdir(parents=True, exist_ok=True)
+        args.run_log.write_text(json.dumps({"summary": result, "test_days": test_days}, indent=2, allow_nan=False) + "\n")
     print(encoded)
 
 
